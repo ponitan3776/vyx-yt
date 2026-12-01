@@ -1,0 +1,486 @@
+/* VYTUBE UI overhaul layer.
+   各コンポーネントは scoped CSS のため、#app 接頭辞で詳細度を上げて確実に上書きする。
+   ライト/ダークの既存切替（html.dark-mode）はそのまま使い、配色トークンだけを再定義する。 */
+
+/* ============ 1. パレット・タイポグラフィ ============ */
+:root {
+  --vy-brand: #f43f5e;
+  --vy-font: "Inter", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+    "Yu Gothic UI", "BIZ UDPGothic", Meiryo, system-ui, -apple-system, sans-serif;
+
+  --bg-primary: #ffffff;
+  --bg-secondary: #f3f4f7;
+  --hover-bg: #eceef2;
+  --border-color: #e7e9ee;
+  --search-border: #e1e4ea;
+  --text-primary: #101319;
+  --text-secondary: #5d6573;
+  --accent-color: #e11d48;
+  --accent-dark: #be123c;
+  --link-color: #e11d48;
+  --link-hover: #be123c;
+  --download-button: #e6e8ee;
+  --video-meta-bg: rgba(16, 19, 25, 0.04);
+  --description-bg: rgba(16, 19, 25, 0.03);
+}
+
+html.dark-mode {
+  --vy-brand: #fb5a77;
+  --bg-primary: #0d0e12;
+  --bg-secondary: #171920;
+  --hover-bg: #20232c;
+  --border-color: #242732;
+  --search-border: #2c303c;
+  --text-primary: #eef0f4;
+  --text-secondary: #9ba2b0;
+  --accent-color: #f43f5e;
+  --accent-dark: #e11d48;
+  --link-color: #ff6b8b;
+  --link-hover: #ff8fa8;
+  --download-button: #242833;
+  --video-meta-bg: rgba(255, 255, 255, 0.05);
+  --description-bg: rgba(255, 255, 255, 0.03);
+}
+
+html body,
+html body button,
+html body input,
+html body select,
+html body textarea {
+  font-family: var(--vy-font);
+}
+html body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 134, 148, 0.45) transparent;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent-color) 28%, transparent);
+}
+
+/* 見出し・タイトルは仮名を詰めて端正に */
+#app .video-title,
+#app .info h3,
+#app .shelf-video-title,
+#app .likes-title,
+#app .video-title-related {
+  font-feature-settings: "palt";
+}
+
+/* ============ 2. ページ切り替え（opacityのみ） ============ */
+.vy-page-enter-active {
+  transition: opacity var(--vy-dur-3) var(--vy-ease-out);
+}
+.vy-page-leave-active {
+  transition: opacity var(--vy-dur-1) ease-in;
+}
+.vy-page-enter-from,
+.vy-page-leave-to {
+  opacity: 0;
+}
+
+/* ============ 3. ヘッダー ============ */
+#app .header-wrapper:not(.watch-header) {
+  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+  backdrop-filter: saturate(160%) blur(16px);
+  box-shadow: none;
+}
+#app .toggle-sidebar-button,
+#app .toggle-sidebar-button:hover {
+  border-radius: 50%;
+}
+#app .home-button {
+  border-radius: 10px;
+}
+#app .watch-header .home-button:not(:hover),
+#app .header-wrapper:not(.watch-header) .home-button:not(:hover) {
+  background: transparent;
+}
+#app .brand-play-icon {
+  background: linear-gradient(135deg, #ff5473 0%, #e11d48 100%);
+  box-shadow: 0 2px 8px color-mix(in srgb, #e11d48 45%, transparent);
+}
+#app .brand-name {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* 検索窓: 一体型のピル + フォーカスリング */
+#app .header-search {
+  max-width: 640px;
+  border-radius: 999px;
+  transition: box-shadow var(--vy-dur-2) var(--vy-ease-out);
+}
+#app .search-input {
+  padding-left: 20px;
+  border-color: transparent;
+  border-radius: 999px 0 0 999px;
+  background: var(--bg-secondary);
+  font-size: 0.95rem;
+}
+#app .search-button {
+  padding: 0 1.2em;
+  border-color: transparent;
+  border-radius: 0 999px 999px 0;
+  background: var(--bg-secondary);
+}
+#app .search-button:hover {
+  background: var(--hover-bg);
+}
+#app .header-search:focus-within {
+  box-shadow: 0 0 0 2px var(--accent-color),
+    0 8px 28px color-mix(in srgb, var(--accent-color) 16%, transparent);
+}
+#app .header-search:focus-within .search-input,
+#app .header-search:focus-within .search-button {
+  background: var(--bg-primary);
+}
+#app .suggestions-list {
+  top: calc(100% + 10px);
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--bg-primary);
+  box-shadow: var(--vy-shadow-3);
+  max-height: 360px;
+}
+#app .suggestions-list li {
+  padding: 0.65em 0.9em;
+  border-radius: 10px;
+}
+#app .suggestions-list li.history-clear {
+  margin-top: 4px;
+  border-top: 1px solid var(--border-color);
+  border-radius: 0 0 10px 10px;
+}
+
+/* ============ 4. サイドバー ============ */
+#app .sidebar {
+  border-right: 1px solid var(--border-color);
+}
+#app .sidebar-nav {
+  padding: 12px 10px;
+  gap: 2px;
+}
+#app .sidebar-item {
+  padding: 11px 14px;
+  border-left: 0;
+  border-radius: 12px;
+  font-weight: 500;
+  transition: background-color var(--vy-dur-2) var(--vy-ease-in-out),
+    color var(--vy-dur-2) var(--vy-ease-in-out),
+    scale var(--vy-dur-1) var(--vy-ease-out);
+}
+#app .sidebar-item:active {
+  scale: 0.97;
+}
+#app .sidebar-item.active {
+  border-left: 0;
+  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+  color: var(--accent-color);
+  font-weight: 650;
+}
+#app .sidebar-icon {
+  margin-right: 18px;
+}
+#app .sidebar.compact-mode .sidebar-nav {
+  padding: 12px 6px;
+}
+#app .sidebar.compact-mode .sidebar-item {
+  padding: 12px 2px;
+}
+#app .sidebar.compact-mode .sidebar-icon {
+  margin-right: 0;
+}
+#app .sidebar.compact-mode .sidebar-item.active {
+  border-bottom: 0;
+}
+
+/* ============ 5. 動画カード ============ */
+#app .video-list {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 30px 20px;
+  padding: 16px 20px 40px;
+}
+#app .video-list .video-item {
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  transform: none;
+}
+#app .video-list .video-item:hover {
+  transform: none;
+  box-shadow: none;
+}
+#app .video-list .thumbnail-wrapper {
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  transition: box-shadow var(--vy-dur-3) var(--vy-ease-out),
+    transform var(--vy-dur-3) var(--vy-ease-out);
+}
+#app .video-list .thumbnail-wrapper img {
+  transition: transform 0.5s var(--vy-ease-out);
+}
+@media (hover: hover) {
+  #app .video-list .video-item:hover .thumbnail-wrapper {
+    transform: translateY(-3px);
+    box-shadow: var(--vy-shadow-2);
+  }
+  #app .video-list .video-item:hover .thumbnail-wrapper img {
+    transform: scale(1.045);
+  }
+}
+#app .video-list .video-item:active .thumbnail-wrapper {
+  transform: scale(0.985);
+}
+#app .video-list .thumbnail-wrapper::after {
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+#app .video-list .thumbnail-wrapper:not([data-duration])::after,
+#app .video-list .thumbnail-wrapper[data-duration=""]::after {
+  display: none;
+}
+#app .video-list .info {
+  padding: 12px 2px 0;
+}
+#app .video-list .info h3 {
+  margin-bottom: 8px;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+#app .video-list .info h3 a:hover,
+#app .video-list .channel-link:hover .channel-info {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+#app .video-list .info p {
+  margin: 2px 0;
+  font-size: 0.82rem;
+}
+#app .video-list .channel-info {
+  gap: 10px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+#app .video-list .channel-icon {
+  width: 32px;
+  height: 32px;
+  box-shadow: 0 0 0 1px var(--border-color);
+}
+
+/* ============ 6. ホーム ============ */
+#app .category-nav {
+  position: sticky;
+  top: 54px;
+  z-index: 5;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 12px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: color-mix(in srgb, var(--bg-primary) 86%, transparent);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  backdrop-filter: saturate(160%) blur(14px);
+}
+#app .category-nav::-webkit-scrollbar {
+  display: none;
+}
+#app .category-nav button {
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+#app .category-nav button.active {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+}
+#app .footer {
+  padding: 28px 16px;
+  background: transparent;
+}
+
+/* ============ 7. 視聴ページ ============ */
+#app .player-surface {
+  border-radius: 16px;
+  box-shadow: var(--vy-shadow-2);
+}
+#app .video-title {
+  margin: 14px 0 8px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+#app .channel-info {
+  gap: 14px;
+}
+#app .subscribe-btn {
+  min-height: 38px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  font-weight: 650;
+}
+#app .subscribe-btn.subscribed {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+#app #mainvideo-likeCount,
+#app .add-playlist-btn,
+#app .vy-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  #app #mainvideo-likeCount:hover,
+  #app .add-playlist-btn:hover,
+  #app .vy-like-btn:hover {
+    background: var(--hover-bg);
+  }
+}
+#app .vy-like-btn.is-liked {
+  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+  color: var(--accent-color);
+}
+
+/* 関連動画 */
+#app .related-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+#app .related-item {
+  margin: 0 -8px 6px;
+  padding: 8px;
+  border-radius: 14px;
+  transition: background-color var(--vy-dur-2) var(--vy-ease-in-out),
+    scale var(--vy-dur-1) var(--vy-ease-out);
+}
+@media (hover: hover) {
+  #app .related-item:hover {
+    background: var(--bg-secondary);
+  }
+}
+#app .related-item:active {
+  scale: 0.985;
+}
+#app .thumb-wrapper,
+#app .thumb-img {
+  border-radius: 10px;
+}
+#app .duration-badge {
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.72);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#app .video-title-related {
+  font-weight: 650;
+}
+
+/* ============ 8. 画面サイズ別 ============ */
+/* iPad / 小型ノート: サイドバーが開いていても2〜3列を確保 */
+@media (min-width: 790px) and (max-width: 1314px) {
+  #app .video-list {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 28px 18px;
+  }
+}
+/* スマホ（横向き含む）: 2列 */
+@media (max-width: 789px) {
+  #app .video-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 14px;
+    padding: 12px 14px 32px;
+  }
+  #app .category-nav {
+    top: 64px;
+    padding: 10px 14px;
+  }
+  #app .player-surface {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  #app .video-title {
+    font-size: 1.15rem;
+  }
+
+  /* ボトムナビ: ガラス調 + ピル型の選択表示 */
+  #app .sidebar,
+  #app .sidebar.hidden-mode,
+  #app .sidebar.hidden-mode.is-open,
+  body.settings-modal-open #app .sidebar {
+    background: color-mix(in srgb, var(--bg-primary) 88%, transparent);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    backdrop-filter: saturate(160%) blur(18px);
+    box-shadow: none;
+  }
+  #app .sidebar-nav {
+    gap: 0;
+    padding: 4px 6px;
+  }
+  #app .sidebar-item,
+  #app .sidebar-item.sidebar-button {
+    min-height: 54px;
+    margin: 2px;
+    border-top: 0;
+    border-radius: 14px;
+    font-weight: 500;
+  }
+  #app .sidebar-item.active {
+    border-top: 0;
+    background: color-mix(in srgb, var(--accent-color) 13%, transparent);
+  }
+}
+/* 1列（縦向きスマホ）: サムネイルを画面幅いっぱいに */
+@media (max-width: 539px) {
+  #app .video-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+    padding: 4px 0 28px;
+  }
+  #app .video-list .thumbnail-wrapper {
+    border-radius: 0;
+  }
+  #app .video-list .info {
+    padding: 12px 14px 0;
+  }
+}
