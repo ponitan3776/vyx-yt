@@ -11,11 +11,13 @@
       <StreamType1 v-if="currentStreamType === '1'" :videoId="videoId" :videoTitle="videoTitle" @ambient-source="onEducationAmbientSource" @ended="onEnded" @play-autoplay-candidate="onPlayAutoplayCandidate" @autoplay-no-suitable-video="onAutoplayNoSuitableVideo" />
       <StreamType2 v-else-if="currentStreamType === '2'" :videoId="videoId" :videoTitle="videoTitle" :videoArtist="videoArtist" :videoThumbnail="videoThumbnail" @video-element="onVideoElement" @ended="onEnded" @play-autoplay-candidate="onPlayAutoplayCandidate" @autoplay-no-suitable-video="onAutoplayNoSuitableVideo" />
       <StreamType3 v-else-if="currentStreamType === '3'" :videoId="videoId" @ended="onEnded" />
+      <Type1Gestures v-if="currentStreamType === '1'" />
     </div>
   </div>
 </template>
 
 <script setup>
+import Type1Gestures from "@/components/player/Type1Gestures.vue";
 import { ref, shallowRef, watch, onMounted } from "vue";
 import AmbientLight from "./AmbientLight.vue";
 import StreamType1 from "./StreamType1.vue";
@@ -127,6 +129,7 @@ watch(currentStreamType, (val) => {
 }
 
 .player-surface {
+  position: relative;
   overflow: hidden;
   border-radius: 12px;
   background: #000;

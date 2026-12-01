@@ -1,13 +1,13 @@
 <template>
-  <Transition name="vy-mini">
+  <Transition :css="false" @enter="onEnter" @leave="onLeave">
     <div v-if="mini" :key="mini.videoId" class="vy-mini" role="region" aria-label="ミニプレイヤー">
-      <div ref="stage" class="vy-mini-stage">
+      <div ref="stage" class="vy-mini-stage" :style="stageStyle">
         <StreamPlayer
           :videoId="mini.videoId"
           :videoTitle="mini.title"
           :videoArtist="mini.artist"
           :videoThumbnail="mini.thumbnail"
-          streamType="2"
+          :streamType="mini.kind === '1' ? '1' : '2'"
           @ended="close"
         />
         <button type="button" class="vy-mini-hit" aria-label="元の動画ページに戻る" @click="expand"></button>
@@ -36,10 +36,12 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, watch, onBeforeUnmount } from "vue";
+import { ref, shallowRef, computed, watch, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import StreamPlayer from "@/components/player/StreamPlayer.vue";
 import { getState, subscribe, closeMini, setResume } from "@/services/playerSession.js";
+import { acquireController, releaseController } from "@/utils/ytIframeControl.js";
+import { setHero } from "@/utils/heroTransition.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -49,31 +51,87 @@ const paused = ref(false);
 const progress = ref(0);
 let timer = null;
 let seeked = false;
+let boundIframe = null;
+let controller = null;
 
 const unsubscribe = subscribe((state) => {
   mini.value = state.mini;
 });
 
-function findVideo() {
-  return stage.value?.querySelector("video") || null;
+const stageStyle = computed(() =>
+  mini.value?.thumbnail
+    ? { backgroundImage: `url(${JSON.stringify(mini.value.thumbnail)})`, backgroundSize: "cover", backgroundPosition: "center" }
+    : {},
+);
+
+function reducedMotion() {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
+
+function releaseIframe() {
+  if (boundIframe) releaseController(boundIframe);
+  boundIframe = null;
+  controller = null;
+}
+
+// 再生方式（動画要素 / YouTube埋め込み）の違いを吸収する
+function adapter() {
+  const el = stage.value;
+  if (!el) return null;
+  if (mini.value?.kind === "1") {
+    const iframe = el.querySelector("iframe");
+    if (!iframe) return null;
+    if (iframe !== boundIframe) {
+      releaseIframe();
+      boundIframe = iframe;
+      controller = acquireController(iframe);
+    }
+    const c = controller;
+    return {
+      ready: c.state.ready && c.state.duration > 0,
+      paused: !c.isPlaying,
+      time: c.state.currentTime,
+      duration: c.state.duration,
+      play: () => c.play(),
+      pause: () => c.pause(),
+      seekTo: (t) => c.seekTo(t),
+    };
+  }
+  const v = el.querySelector("video");
+  if (!v) return null;
+  return {
+    ready: v.readyState >= 1 && Number.isFinite(v.duration) && v.duration > 0,
+    paused: v.paused,
+    time: v.currentTime,
+    duration: v.duration,
+    play: () => v.play().catch(() => {}),
+    pause: () => v.pause(),
+    seekTo: (t) => {
+      try {
+        v.currentTime = t;
+      } catch {}
+    },
+  };
 }
 
 // 新しく作った再生に、元ページの再生位置を1回だけ適用し、進捗とボタン表示を同期する
 function tick() {
-  const video = findVideo();
-  if (!video) return;
-  paused.value = video.paused;
-  const ready = video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0;
-  if (!seeked && ready && mini.value) {
+  const a = adapter();
+  if (!a) return;
+  paused.value = a.paused;
+  if (!seeked && a.ready && mini.value) {
     seeked = true;
     const t = mini.value.time;
-    if (t > 1 && t < video.duration - 2) {
-      try {
-        video.currentTime = t;
-      } catch {}
+    if (t > 1 && t < a.duration - 2) {
+      a.seekTo(t);
+      a.play();
     }
   }
-  progress.value = ready ? Math.min(100, (video.currentTime / video.duration) * 100) : 0;
+  progress.value = a.ready ? Math.min(100, (a.time / a.duration) * 100) : 0;
 }
 
 watch(
@@ -84,30 +142,74 @@ watch(
     seeked = false;
     progress.value = 0;
     paused.value = false;
+    releaseIframe();
     if (value) timer = setInterval(tick, 250);
   },
   { immediate: true },
 );
 
 function saveResume() {
-  const video = findVideo();
-  if (video && mini.value) setResume(mini.value.videoId, video.currentTime);
+  const a = adapter();
+  if (a && mini.value) setResume(mini.value.videoId, a.time);
 }
 
 function togglePlay() {
-  const video = findVideo();
-  if (!video) return;
-  if (video.paused) video.play().catch(() => {});
-  else video.pause();
-  tick();
+  const a = adapter();
+  if (!a) return;
+  if (a.paused) a.play();
+  else a.pause();
+  paused.value = !a.paused;
 }
 
 function expand() {
   if (!mini.value) return;
   const path = mini.value.watchPath;
+  const rect = stage.value?.getBoundingClientRect();
+  if (rect && mini.value.thumbnail) setHero({ src: mini.value.thumbnail, rect, radius: "14px" });
   saveResume();
   closeMini();
   router.push(path);
+}
+
+// 動画ページから縮む / ミニから消える動き
+function onEnter(el, done) {
+  const finish = () => done();
+  if (!el.animate || reducedMotion()) return finish();
+  const from = mini.value?.fromRect;
+  const to = el.getBoundingClientRect();
+  if (from && to.width > 0) {
+    const scale = from.width / to.width;
+    el.style.transformOrigin = "top left";
+    el.animate(
+      [
+        { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scale})`, opacity: 0.9 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    ).finished.then(() => {
+      el.style.transformOrigin = "";
+      finish();
+    }, finish);
+    return;
+  }
+  el.animate(
+    [
+      { opacity: 0, transform: "translateY(24px) scale(0.96)" },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: 300, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+  ).finished.then(finish, finish);
+}
+
+function onLeave(el, done) {
+  if (!el.animate || reducedMotion()) return done();
+  el.animate(
+    [
+      { opacity: 1, transform: "none" },
+      { opacity: 0, transform: "translateY(20px) scale(0.96)" },
+    ],
+    { duration: 220, easing: "ease-in", fill: "forwards" },
+  ).finished.then(() => done(), () => done());
 }
 
 function close() {
@@ -128,6 +230,7 @@ watch(
 
 onBeforeUnmount(() => {
   clearInterval(timer);
+  releaseIframe();
   unsubscribe();
 });
 </script>
@@ -219,15 +322,6 @@ onBeforeUnmount(() => {
   .vy-mini-btn:hover {
     background: var(--hover-bg);
   }
-}
-.vy-mini-enter-active,
-.vy-mini-leave-active {
-  transition: opacity var(--vy-dur-3) var(--vy-ease-out), transform var(--vy-dur-3) var(--vy-ease-out);
-}
-.vy-mini-enter-from,
-.vy-mini-leave-to {
-  opacity: 0;
-  transform: translateY(24px) scale(0.96);
 }
 @media (max-width: 789px) {
   .vy-mini {
