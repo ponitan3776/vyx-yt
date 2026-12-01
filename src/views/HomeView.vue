@@ -22,6 +22,21 @@
       </div>
       <div v-if="error" class="error">{{ error }}</div>
 
+      <router-link
+        v-if="!loading && !error && heroVideo"
+        class="home-hero"
+        :to="{ path: '/watch', query: { v: heroVideo.id } }"
+      >
+        <img class="home-hero-bg" :src="heroImage" alt="" decoding="async" />
+        <span class="home-hero-shade"></span>
+        <span class="home-hero-body">
+          <span class="home-hero-eyebrow">急上昇</span>
+          <h2 class="home-hero-title">{{ heroVideo.title }}</h2>
+          <p class="home-hero-meta">{{ heroVideo.channel }}</p>
+          <span class="home-hero-play">▶ 再生する</span>
+        </span>
+      </router-link>
+
       <div v-if="!loading && !error && sections.length" class="home-shelves">
         <HomeShelf
           v-for="sec in sections"
@@ -62,6 +77,7 @@ import HomeShelf from "@/components/video/HomeShelf.vue";
 import { buildHomeSections } from "@/utils/recommendations.js";
 import { getHistoryVideos } from "@/services/storage/historyManager.js";
 import { getLikedVideos } from "@/services/storage/likesManager.js";
+import { getPrimaryThumbnail } from "@/utils/formatters.js";
 import { APP_VERSION } from "@/config/version.js";
 
 // 画面を行き来しても読み込み待ちが出ないよう、取得済みデータをメモリに保持する（保存データではない）
@@ -91,6 +107,16 @@ export default {
     };
   },
   computed: {
+    // 取得できた「急上昇」の先頭の1本を特集カードにする（データが無ければ表示しない）
+    heroVideo() {
+      const list = Array.isArray(this.trend?.trending) ? this.trend.trending : [];
+      return list.find((v) => v && v.id && v.type !== "channel") || null;
+    },
+    heroImage() {
+      const v = this.heroVideo;
+      if (!v) return "";
+      return v.thumbnails?.standard?.url || v.thumbnails?.medium?.url || getPrimaryThumbnail(v.id);
+    },
     selectedVideos() {
       return this.trend[this.selectedCategory] || [];
     },

@@ -555,6 +555,7 @@ import { resolveThumbnailSource } from "@/services/network/thumbnailSource.js";
 import { addVideoToHistory } from "@/services/storage/historyManager.js";
 import { isLiked, toggleLike, onLikesChanged } from "@/services/storage/likesManager.js";
 import { openMini, closeMini, takeResume } from "@/services/playerSession.js";
+import { peekController } from "@/utils/ytIframeControl.js";
 import { consumeHero, playHero } from "@/utils/heroTransition.js";
 import PlaylistComponent from "@/components/playlist/Playlist.vue";
 import Comment from "@/components/video/Comment.vue";
@@ -1001,6 +1002,42 @@ export default {
         requestAnimationFrame(() => playHero(this.findPlayerWrapper(), hero));
       });
     },
+    // 画面に表示されているプレイヤーの再生状態を、方式（Type1=iframe / Type2=video）を問わず取得する
+    readPlayerState() {
+      for (const w of document.querySelectorAll(".main-video-wrapper")) {
+        const video = w.querySelector("video");
+        if (video && w.querySelector(".type2-controls")) {
+          const ready = video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0;
+          return {
+            kind: "2",
+            wrapper: w,
+            ready,
+            playing: !video.paused && !video.ended,
+            time: video.currentTime,
+            duration: video.duration,
+            seekTo: (t) => {
+              try {
+                video.currentTime = t;
+              } catch {}
+            },
+          };
+        }
+        const iframe = w.querySelector(".player-surface iframe");
+        const ctl = iframe && peekController(iframe);
+        if (ctl) {
+          return {
+            kind: "1",
+            wrapper: w,
+            ready: ctl.state.ready && ctl.state.duration > 0,
+            playing: ctl.isPlaying,
+            time: ctl.state.currentTime,
+            duration: ctl.state.duration,
+            seekTo: (t) => ctl.seekTo(t),
+          };
+        }
+      }
+      return null;
+    },
     // ミニプレイヤーから戻った時、同じ動画なら再生位置を引き継ぐ
     applyResume() {
       const target = takeResume(this.videoId);
@@ -1009,35 +1046,32 @@ export default {
       clearInterval(this._resumeTimer);
       this._resumeTimer = setInterval(() => {
         tries++;
-        const v = this.findPlayerVideo();
-        if (v && v.readyState >= 1 && Number.isFinite(v.duration) && v.duration > 0) {
+        const st = this.readPlayerState();
+        if (st && st.ready) {
           clearInterval(this._resumeTimer);
-          if (target < v.duration - 2 && v.currentTime < 3) {
-            try {
-              v.currentTime = target;
-            } catch {}
-          }
+          if (target < st.duration - 2 && st.time < 3) st.seekTo(target);
         } else if (tries > 80) {
           clearInterval(this._resumeTimer);
         }
       }, 250);
     },
-    // 再生中に別ページへ移動する時、ミニプレイヤーとして再生を続ける（HLS/動画要素の再生のみ）
+    // 再生中に別ページへ移動する時、ミニプレイヤーとして再生を続ける
     captureForMini() {
       try {
         if (this.$route.path === "/watch") return;
-        const v = this.findPlayerVideo();
-        const wrapper = v && v.closest(".main-video-wrapper");
-        if (!v || !wrapper || !wrapper.querySelector(".type2-controls")) return;
-        if (v.paused || v.ended || !Number.isFinite(v.currentTime) || v.currentTime < 1) return;
+        const st = this.readPlayerState();
+        if (!st || !st.playing || !Number.isFinite(st.time) || st.time < 1) return;
         if (!this.video || this.video.id !== this.videoId) return;
+        const r = st.wrapper.getBoundingClientRect();
         openMini({
+          kind: st.kind,
           videoId: this.videoId,
           title: this.video.title || "",
           artist: this.video.author?.name || "",
           thumbnail: typeof this.video.thumbnail === "string" ? this.video.thumbnail : "",
-          time: v.currentTime,
+          time: st.time,
           watchPath: this._watchFullPath || `/watch?v=${this.videoId}`,
+          fromRect: r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null,
         });
       } catch {}
     },
