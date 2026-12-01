@@ -1,0 +1,153 @@
+/* VYTUBE iPad / タブレット専用レイアウト。
+   縦向き・横向きで配置を変え、大きな画面とタッチ操作を活かす。
+   (iPad mini 744 / iPad 820 / Air・Pro 11" 834・1194 / Pro 13" 1024・1366 を想定) */
+
+/* ============ 共通: iOSの入力ズーム防止（16px未満だと拡大される） ============ */
+@media (pointer: coarse) {
+  #app .search-input {
+    font-size: 16px;
+  }
+}
+
+/* ============ 縦向き（幅744〜1023）: 大きなカード・ゆとりある余白 ============ */
+@media (min-width: 744px) and (max-width: 1023px) {
+  #app .video-list {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 36px 24px;
+    padding: 20px 28px 48px;
+  }
+  #app .video-list .info h3 {
+    font-size: 1.05rem;
+  }
+  #app .category-nav {
+    padding: 14px 28px;
+    gap: 12px;
+  }
+  #app .category-nav button {
+    min-height: 44px;
+    padding: 0 22px;
+    font-size: 0.95rem;
+  }
+
+  /* 視聴ページ: 動画を大きく、関連動画は下に2列 */
+  #app .page-container {
+    gap: 28px;
+    padding: 24px 28px 40px;
+  }
+  #app .player-surface {
+    border-radius: 18px;
+  }
+  #app .video-title {
+    font-size: 1.5rem;
+  }
+  #app .related-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 24px;
+  }
+  #app .thumb-wrapper {
+    width: 190px;
+    height: 106.9px;
+  }
+}
+
+/* ============ 横向き（幅1000〜1366）: 3〜4列 + 動画と関連の2カラム ============ */
+@media (min-width: 1000px) and (max-width: 1366px) and (orientation: landscape) {
+  #app .video-list {
+    gap: 32px 22px;
+    padding: 20px 28px 48px;
+  }
+  #app .page-container {
+    gap: 24px;
+    padding: 20px 24px 40px;
+  }
+  /* 動画の幅を確保するため、関連動画の列は画面幅に応じて細くする */
+  #app .related-section {
+    width: clamp(300px, 29vw, 380px);
+  }
+}
+
+/* ============ 幅1000以上の縦向き（iPad Pro 13" 縦など）: 動画を最大化 ============ */
+@media (min-width: 1000px) and (max-width: 1366px) and (orientation: portrait) {
+  #app .video-list {
+    padding: 24px 32px 56px;
+    gap: 40px 28px;
+  }
+  #app .page-container {
+    flex-direction: column;
+    gap: 28px;
+    padding: 24px 32px 48px;
+  }
+  #app .related-section {
+    width: 100%;
+    margin-top: 8px;
+  }
+  #app .related-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 24px;
+  }
+  #app .thumb-wrapper {
+    width: 168px;
+    height: 94.5px;
+  }
+}
+
+/* ============ タッチのiPad: 押しやすさ ============ */
+@media (pointer: coarse) and (min-width: 744px) {
+  #app .sidebar-item {
+    min-height: 56px;
+  }
+  #app .toggle-sidebar-button {
+    width: 44px;
+    height: 44px;
+  }
+  #app .related-item {
+    padding: 10px;
+  }
+  #app .subscribe-btn,
+  #app #mainvideo-likeCount,
+  #app .add-playlist-btn,
+  #app .vy-like-btn {
+    min-height: 44px;
+    padding: 0 20px;
+    font-size: 1rem;
+  }
+  /* プレイヤー: ボタン・中央ボタンを大きく */
+  #app .player-toolbar {
+    height: 56px;
+  }
+  #app .control-button {
+    flex-basis: 52px;
+    width: 52px;
+    height: 52px;
+  }
+  #app .player-settings-menu {
+    bottom: 96px;
+  }
+  #app .center-skip {
+    width: 60px;
+    height: 60px;
+    margin-top: -30px;
+  }
+  #app .skip-back {
+    left: calc(50% - 124px);
+  }
+  #app .skip-forward {
+    left: calc(50% + 64px);
+  }
+  #app .center-play {
+    width: 84px;
+    height: 84px;
+    margin: -42px 0 0 -42px;
+  }
+}
+
+/* ============ ミニプレイヤー: タブレットでは少し大きく・余白を広く ============ */
+@media (min-width: 790px) and (max-width: 1366px) {
+  #app .vy-mini {
+    right: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    width: min(380px, 40vw);
+  }
+}
