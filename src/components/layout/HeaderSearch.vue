@@ -38,7 +38,7 @@
       aria-label="トップページへ戻る"
     >
       <span class="brand-play-icon" aria-hidden="true"></span>
-      <span class="brand-name">siatube</span>
+      <span class="brand-name">VYTUBE</span>
     </button>
     <form
       @submit.prevent="submitSearch"
@@ -52,6 +52,7 @@
         @keydown.down.prevent="moveSelection(1)"
         @keydown.up.prevent="moveSelection(-1)"
         @keydown.enter.prevent="onEnter"
+        @focus="openHistory"
         placeholder="キーワードを入力..."
         autocomplete="off"
         class="search-input"
@@ -88,6 +89,33 @@
           {{ item }}
         </li>
       </ul>
+      <Transition name="vy-pop">
+        <ul
+          v-if="showHistory && !suggestions.length && !query.trim() && history.length"
+          class="suggestions-list history-list"
+          aria-label="検索履歴"
+        >
+          <li
+            v-for="item in history"
+            :key="item"
+            class="history-item"
+            @mousedown.prevent="onHistoryClick(item)"
+          >
+            <span class="history-text">{{ item }}</span>
+            <button
+              type="button"
+              class="history-remove"
+              :aria-label="`${item}を履歴から削除`"
+              @mousedown.prevent.stop="onHistoryRemove(item)"
+            >
+              ✕
+            </button>
+          </li>
+          <li class="history-clear" @mousedown.prevent="onHistoryClear">
+            検索履歴をすべて削除
+          </li>
+        </ul>
+      </Transition>
     </form>
   </div>
 </template>
@@ -105,6 +133,12 @@ import {
   loadDisplayMode,
   computeIsDarkFromMode,
 } from "@/services/storage/settingsManager.js";
+import {
+  getSearchHistory,
+  addSearchHistory,
+  removeSearchHistory,
+  clearSearchHistory,
+} from "@/services/storage/searchHistory.js";
 
 const emit = defineEmits([
   "search",
@@ -116,6 +150,24 @@ const emit = defineEmits([
 const query = ref("");
 const suggestions = ref([]);
 const selectedIndex = ref(-1);
+const history = ref([]);
+const showHistory = ref(false);
+const openHistory = () => {
+  history.value = getSearchHistory();
+  showHistory.value = true;
+};
+const onHistoryClick = (item) => {
+  query.value = item;
+  showHistory.value = false;
+  submitSearch();
+};
+const onHistoryRemove = (item) => {
+  history.value = removeSearchHistory(item);
+};
+const onHistoryClear = () => {
+  history.value = clearSearchHistory();
+  showHistory.value = false;
+};
 let fetchController = null;
 let suggestionTimer = null;
 const cancelSuggestions = () => {
@@ -154,6 +206,7 @@ const onClickOutside = (event) => {
     cancelSuggestions();
     suggestions.value = [];
     selectedIndex.value = -1;
+    showHistory.value = false;
   }
 };
 onMounted(() => {
@@ -258,6 +311,8 @@ const submitSearch = () => {
   if (!trimmed) return;
   suggestions.value = [];
   selectedIndex.value = -1;
+  showHistory.value = false;
+  addSearchHistory(trimmed);
   emit("search", trimmed);
 };
 
@@ -517,6 +572,51 @@ const toggleSidebar = () => {
 .suggestions-list li.selected,
 .suggestions-list li:hover {
   background-color: var(--hover-bg);
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.history-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history-remove {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+.history-remove:hover {
+  color: var(--text-primary);
+  background: var(--hover-bg);
+}
+.suggestions-list li.history-clear {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  text-align: center;
+  border-top: 1px solid var(--border-color);
+}
+.vy-pop-enter-active,
+.vy-pop-leave-active {
+  transition: opacity var(--vy-dur-2) var(--vy-ease-out),
+    transform var(--vy-dur-2) var(--vy-ease-out);
+  transform-origin: top center;
+}
+.vy-pop-enter-from,
+.vy-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 
 .search-input { min-width: 0; padding-right: 44px; }

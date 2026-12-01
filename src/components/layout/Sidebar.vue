@@ -28,6 +28,13 @@
         </span>
         <span class="sidebar-label">履歴</span>
       </router-link>
+
+      <router-link to="/likes" class="sidebar-item" :class="{ active: isActive('/likes') }">
+        <span class="sidebar-icon">
+          <span class="yt-icon-shape style-scope yt-icon ytSpecIconShapeHost"><div style="width: 100%; height: 100%; display: block; fill: currentcolor;"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style="pointer-events: none; display: inherit; width: 100%; height: 100%;"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.6 5 6 5c2.1 0 3.4 1.1 4.2 2.3L12 9.8l1.8-2.5C14.6 6.1 15.9 5 18 5c3.4 0 5.1 3.4 3.6 6.8C19.5 16.4 12 21 12 21Zm0-2.3c1.9-1.3 5.6-4.2 7.2-7.6.8-1.9-.1-4.1-2.2-4.1-1.3 0-2.1.8-2.6 1.6L12 11.9 9.6 8.6C9.1 7.8 8.3 7 7 7 4.9 7 4 9.2 4.8 11.1c1.6 3.4 5.3 6.3 7.2 7.6Z"></path></svg></div></span>
+        </span>
+        <span class="sidebar-label">高く評価</span>
+      </router-link>
       
       <button 
         type="button" 
