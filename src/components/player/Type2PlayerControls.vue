@@ -36,6 +36,38 @@
       </div>
     </Transition>
 
+    <Transition name="skip-hint">
+      <div
+        v-if="skipHint"
+        :key="skipHint.key"
+        class="skip-hint"
+        :class="skipHint.side < 0 ? 'skip-left' : 'skip-right'"
+        aria-hidden="true"
+      >
+        <PlayerControlIcon :name="skipHint.side < 0 ? 'back10' : 'forward10'" />
+        <span>{{ skipHint.seconds }}秒</span>
+      </div>
+    </Transition>
+
+    <Transition name="player-center">
+      <button
+        v-if="touchMode && controlsShown && !buffering && !settingsOpen && canSeek"
+        type="button"
+        class="center-skip skip-back"
+        aria-label="10秒戻る"
+        @click.stop="seekBy(-10)"
+      ><PlayerControlIcon name="back10" /><span class="skip-num" aria-hidden="true">10</span></button>
+    </Transition>
+    <Transition name="player-center">
+      <button
+        v-if="touchMode && controlsShown && !buffering && !settingsOpen && canSeek"
+        type="button"
+        class="center-skip skip-forward"
+        aria-label="10秒進む"
+        @click.stop="seekBy(10)"
+      ><PlayerControlIcon name="forward10" /><span class="skip-num" aria-hidden="true">10</span></button>
+    </Transition>
+
     <Transition name="player-center">
       <button
         v-if="controlsShown && !isPlaying && !buffering"
@@ -99,6 +131,12 @@
           <button type="button" class="control-button" :aria-label="playLabel" :data-tooltip="playLabel" @click="togglePlayback">
             <PlayerControlIcon :name="ended ? 'replay' : isPlaying ? 'pause' : 'play'" />
           </button>
+          <button type="button" class="control-button skip-button" :disabled="!canSeek" aria-label="10秒戻る (j)" data-tooltip="10秒戻る (j)" @click="seekBy(-10)">
+            <PlayerControlIcon name="back10" /><span class="skip-num" aria-hidden="true">10</span>
+          </button>
+          <button type="button" class="control-button skip-button" :disabled="!canSeek" aria-label="10秒進む (l)" data-tooltip="10秒進む (l)" @click="seekBy(10)">
+            <PlayerControlIcon name="forward10" /><span class="skip-num" aria-hidden="true">10</span>
+          </button>
           <div class="player-volume">
             <button type="button" class="control-button" :aria-label="muted || volume === 0 ? 'ミュート解除 (m)' : 'ミュート (m)'" :data-tooltip="muted || volume === 0 ? 'ミュート解除 (m)' : 'ミュート (m)'" @click="toggleMute">
               <PlayerControlIcon :name="muted || volume === 0 ? 'muted' : 'volume'" />
@@ -160,6 +198,11 @@ const fullscreenSupported = ref(false);
 const statusMessage = ref('');
 const feedback = ref('');
 const feedbackKey = ref(0);
+const skipHint = ref(null);
+let skipHintKey = 0;
+let skipHintTimer;
+let skipTotal = 0;
+let skipChain = null;
 let hideTimer;
 let feedbackTimer;
 let clickTimer;
@@ -250,19 +293,45 @@ function onSurfaceDoubleClick(event) {
   if (Date.now() - lastTouchTime < 700 || event.pointerType === 'touch') return;
   void toggleFullscreen();
 }
+function showSkipHint(side) {
+  clearTimeout(skipHintTimer);
+  skipTotal = skipChain && skipChain.side === side ? skipTotal + 10 : 10;
+  skipHint.value = { side, seconds: skipTotal, key: ++skipHintKey };
+  skipHintTimer = setTimeout(() => { skipHint.value = null; skipTotal = 0; }, 700);
+}
 function onSurfaceTouch(event) {
   if (event.pointerType !== 'touch') return;
   touchMode.value = true;
-  lastTouchTime = Date.now();
+  const now = Date.now();
+  lastTouchTime = now;
   const bounds = root.value.getBoundingClientRect();
-  const side = event.clientX - bounds.left < bounds.width / 2 ? -1 : 1;
-  if (lastTouch && lastTouch.side === side && Date.now() - lastTouch.time < 300) {
+  const ratio = (event.clientX - bounds.left) / bounds.width;
+  // 左 1/3: 10秒戻る / 中央 1/3: 再生・一時停止 / 右 1/3: 10秒進む
+  const side = ratio < 1 / 3 ? -1 : ratio > 2 / 3 ? 1 : 0;
+  // 連続スキップ: ダブルタップ後は同じ側の1回タップでも続けてスキップする
+  if (side !== 0 && skipChain && skipChain.side === side && now - skipChain.time < 600) {
     clearTimeout(touchTimer);
     lastTouch = null;
-    seekBy(side * 10);
+    showSkipHint(side);
+    skipChain.time = now;
+    seekBy(side * 10, true);
     return;
   }
-  lastTouch = { time: Date.now(), side };
+  if (lastTouch && lastTouch.side === side && now - lastTouch.time < 300) {
+    clearTimeout(touchTimer);
+    lastTouch = null;
+    if (side === 0) {
+      skipChain = null;
+      togglePlayback();
+      return;
+    }
+    showSkipHint(side);
+    skipChain = { side, time: now };
+    seekBy(side * 10, true);
+    return;
+  }
+  skipChain = null;
+  lastTouch = { time: now, side };
   if (!controlsShown.value) revealControls();
   else if (settingsOpen.value) closeSettings(false);
   else touchTimer = setTimeout(() => {
@@ -277,10 +346,10 @@ function seekTo(time) {
   currentTime.value = props.media.currentTime;
   revealControls();
 }
-function seekBy(delta) {
+function seekBy(delta, quiet = false) {
   if (!canSeek.value) return;
   seekTo((props.media?.currentTime || 0) + delta);
-  flash(`${delta > 0 ? '+' : '−'}${Math.abs(delta)}秒`);
+  if (!quiet) flash(`${delta > 0 ? '+' : '−'}${Math.abs(delta)}秒`);
 }
 function beginScrub() { dragging.value = true; scrubTime.value = currentTime.value; }
 function previewSeek(event) {
@@ -431,7 +500,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   mediaCleanup();
   clearHideTimer();
-  [feedbackTimer, clickTimer, touchTimer].forEach(clearTimeout);
+  [feedbackTimer, clickTimer, touchTimer, skipHintTimer].forEach(clearTimeout);
   mediaQuery?.removeEventListener('change', updateTouchMode);
   document.removeEventListener('fullscreenchange', syncFullscreen);
   document.removeEventListener('webkitfullscreenchange', syncFullscreen);
