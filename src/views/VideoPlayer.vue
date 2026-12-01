@@ -554,6 +554,8 @@ import { video as fetchVideo } from "@/services/api/siatubeApi.js";
 import { resolveThumbnailSource } from "@/services/network/thumbnailSource.js";
 import { addVideoToHistory } from "@/services/storage/historyManager.js";
 import { isLiked, toggleLike, onLikesChanged } from "@/services/storage/likesManager.js";
+import { openMini, closeMini, takeResume } from "@/services/playerSession.js";
+import { consumeHero, playHero } from "@/utils/heroTransition.js";
 import PlaylistComponent from "@/components/playlist/Playlist.vue";
 import Comment from "@/components/video/Comment.vue";
 import StreamPlayer from "@/components/player/StreamPlayer.vue";
@@ -979,6 +981,66 @@ export default {
     syncLiked() {
       this.likedLocal = isLiked(this.videoId);
     },
+    // 画面に実際に表示されているプレイヤー枠・video要素を探す（枠は複数ある）
+    findPlayerWrapper() {
+      const wrappers = Array.from(document.querySelectorAll(".main-video-wrapper"));
+      return wrappers.find((w) => w.getBoundingClientRect().width > 0) || null;
+    },
+    findPlayerVideo() {
+      for (const w of document.querySelectorAll(".main-video-wrapper")) {
+        const v = w.querySelector("video");
+        if (v) return v;
+      }
+      return null;
+    },
+    // サムネイルからプレイヤーへ近づく演出（クリック元が記録されている時だけ）
+    playEntryAnimation() {
+      const hero = consumeHero();
+      if (!hero) return;
+      this.$nextTick(() => {
+        requestAnimationFrame(() => playHero(this.findPlayerWrapper(), hero));
+      });
+    },
+    // ミニプレイヤーから戻った時、同じ動画なら再生位置を引き継ぐ
+    applyResume() {
+      const target = takeResume(this.videoId);
+      if (!target || target < 1) return;
+      let tries = 0;
+      clearInterval(this._resumeTimer);
+      this._resumeTimer = setInterval(() => {
+        tries++;
+        const v = this.findPlayerVideo();
+        if (v && v.readyState >= 1 && Number.isFinite(v.duration) && v.duration > 0) {
+          clearInterval(this._resumeTimer);
+          if (target < v.duration - 2 && v.currentTime < 3) {
+            try {
+              v.currentTime = target;
+            } catch {}
+          }
+        } else if (tries > 80) {
+          clearInterval(this._resumeTimer);
+        }
+      }, 250);
+    },
+    // 再生中に別ページへ移動する時、ミニプレイヤーとして再生を続ける（HLS/動画要素の再生のみ）
+    captureForMini() {
+      try {
+        if (this.$route.path === "/watch") return;
+        const v = this.findPlayerVideo();
+        const wrapper = v && v.closest(".main-video-wrapper");
+        if (!v || !wrapper || !wrapper.querySelector(".type2-controls")) return;
+        if (v.paused || v.ended || !Number.isFinite(v.currentTime) || v.currentTime < 1) return;
+        if (!this.video || this.video.id !== this.videoId) return;
+        openMini({
+          videoId: this.videoId,
+          title: this.video.title || "",
+          artist: this.video.author?.name || "",
+          thumbnail: typeof this.video.thumbnail === "string" ? this.video.thumbnail : "",
+          time: v.currentTime,
+          watchPath: this._watchFullPath || `/watch?v=${this.videoId}`,
+        });
+      } catch {}
+    },
     toggleLikeLocal() {
       if (!this.video || this.video.id !== this.videoId) return;
       this.likedLocal = toggleLike({
@@ -1199,6 +1261,10 @@ export default {
     this.subscribedLocal = subscriptionManager.isSubscribed(this.authorId);
     this.syncLiked();
     this._offLikes = onLikesChanged(this.syncLiked);
+    this._watchFullPath = this.$route.fullPath;
+    closeMini();
+    this.applyResume();
+    this.playEntryAnimation();
 
     // watch for storage changes from other tabs
     this._storageHandler = (e) => {
@@ -1221,6 +1287,8 @@ export default {
       this.onSubscriptionsChanged
     );
     window.removeEventListener("storage", this._storageHandler);
+    this.captureForMini();
+    clearInterval(this._resumeTimer);
     if (this._offLikes) {
       this._offLikes();
       this._offLikes = null;
@@ -1233,8 +1301,10 @@ export default {
   watch: {
     videoId: {
       immediate: true,
-      handler(newId) {
+      handler(newId, oldId) {
         this.showFullDescription = false;
+        this._watchFullPath = this.$route.fullPath;
+        if (oldId !== undefined) this.playEntryAnimation();
         this.syncLiked();
         this.fetchVideoData(newId);
       },

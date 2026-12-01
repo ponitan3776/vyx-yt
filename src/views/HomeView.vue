@@ -31,11 +31,14 @@
         />
       </div>
 
-      <VideoList
-        v-if="!loading && !error && selectedVideos.length"
-        :videos="selectedVideos"
-        :title="currentCategoryLabel"
-      />
+      <Transition :name="tabDirection" mode="out-in">
+        <VideoList
+          v-if="!loading && !error && selectedVideos.length"
+          :key="selectedCategory"
+          :videos="selectedVideos"
+          :title="currentCategoryLabel"
+        />
+      </Transition>
     </main>
     <footer class="footer">
       <p style="margin-block-start: 1px; color: var(--text-primary);">VYTUBE</p>
@@ -61,6 +64,10 @@ import { getHistoryVideos } from "@/services/storage/historyManager.js";
 import { getLikedVideos } from "@/services/storage/likesManager.js";
 import { APP_VERSION } from "@/config/version.js";
 
+// 画面を行き来しても読み込み待ちが出ないよう、取得済みデータをメモリに保持する（保存データではない）
+let trendCache = null;
+const TREND_FRESH_MS = 3 * 60 * 1000;
+
 export default {
   components: { VideoList, HomeShelf },
   data() {
@@ -75,6 +82,7 @@ export default {
       error: null,
       sections: [],
       selectedCategory: "trending",
+      tabDirection: "vy-tab-next",
       categories: [
         { key: "trending", label: "急上昇" },
         { key: "gaming", label: "ゲーム" },
@@ -91,6 +99,13 @@ export default {
         (c) => c.key === this.selectedCategory
       );
       return found ? found.label : "";
+    },
+  },
+  watch: {
+    // タブの並び順に合わせて、新しい一覧が入ってくる向きを決める
+    selectedCategory(next, prev) {
+      const keys = this.categories.map((c) => c.key);
+      this.tabDirection = keys.indexOf(next) >= keys.indexOf(prev) ? "vy-tab-next" : "vy-tab-prev";
     },
   },
   created() {
@@ -113,16 +128,28 @@ export default {
       });
     },
     async fetchTrendData() {
-      this.loading = true;
+      // 保持済みのデータがあれば即表示。新しければ再取得しない（古ければ裏で更新）
+      const cached = trendCache;
+      if (cached) {
+        this.trend = cached.data;
+        this.loading = false;
+        this.error = null;
+        await this.refreshSections();
+        if (Date.now() - cached.at < TREND_FRESH_MS) return;
+      } else {
+        this.loading = true;
+      }
       this.error = null;
       try {
         const res = await fetch("https://raw.githubusercontent.com/ajgpw/youtubedata/refs/heads/main/trend-base64.json", {redirect: "follow",});
         if (!res.ok) throw new Error("データ取得失敗");
         const data = await res.json();
+        trendCache = { data, at: Date.now() };
         this.trend = data;
         await this.refreshSections();
       } catch (e) {
-        this.error = e?.message || "データ取得失敗";
+        // 裏更新に失敗しても、表示中のデータはそのまま残す
+        if (!cached) this.error = e?.message || "データ取得失敗";
       } finally {
         this.loading = false;
       }
