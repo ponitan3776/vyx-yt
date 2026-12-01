@@ -21,6 +21,10 @@ function setup(t) {
     clearTimeout,
     AbortController,
     document: { removeEventListener() {} },
+    getSearchHistory: () => [],
+    addSearchHistory: () => [],
+    removeSearchHistory: () => [],
+    clearSearchHistory: () => [],
     fetchSearchSuggestions(keyword, signal) {
       return new Promise((resolve) => requests.push({ keyword, signal, resolve }));
     },
