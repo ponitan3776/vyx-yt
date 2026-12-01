@@ -7,6 +7,7 @@ import Playlist from "@/components/playlist/Playlist.vue";
 import SubscriptionsView from "@/views/SubscriptionsView.vue";
 import PlaylistsView from "@/views/PlaylistsView.vue";
 import HistoryView from "@/views/HistoryView.vue";
+import LikesView from "@/views/LikesView.vue";
 import SettingsView from "@/views/SettingsView.vue";
 
 const routes = [
@@ -55,6 +56,11 @@ const routes = [
     path: "/history",
     name: "History",
     component: HistoryView,
+  },
+  {
+    path: "/likes",
+    name: "Likes",
+    component: LikesView,
   },
   {
     path: "/settings",
