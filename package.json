@@ -8,8 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/sync-version.js",
-    "build": "vite build && node scripts/build-single-html.mjs",
+    "prebuild": "node scripts/sync-version.mjs",
+    "build": "vite build && node scripts/build-single-html.js",
     "test": "node --test",
     "release": "node scripts/release.mjs",
     "preview": "vite preview",
