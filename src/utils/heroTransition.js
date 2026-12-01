@@ -33,6 +33,17 @@ export function captureHero(img) {
   };
 }
 
+/** 位置と画像を直接指定して記録する（ミニプレイヤー → 元のサイズへ戻る時など） */
+export function setHero({ src, rect, radius = "16px" }) {
+  if (!src || !rect || rect.width < 40) return;
+  pending = {
+    src,
+    rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+    radius,
+    at: Date.now(),
+  };
+}
+
 export function consumeHero(now = Date.now()) {
   const p = pending;
   pending = null;
@@ -85,7 +96,7 @@ export function installHeroCapture() {
     if (!target || !target.closest) return;
     const anchor = target.closest("a[href]");
     if (anchor && !(anchor.getAttribute("href") || "").includes("/watch")) return;
-    const card = target.closest(".video-item, .related-item, .shelf-card, .likes-card");
+    const card = target.closest(".video-item, .related-item, .shelf-card, .likes-card, .home-hero");
     const img = (card || anchor)?.querySelector?.("img");
     if (!anchor && !card) return;
     if (!anchor && card && !card.querySelector('a[href*="/watch"]')) return;
