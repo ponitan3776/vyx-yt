@@ -484,3 +484,57 @@ html {
     padding: 12px 14px 0;
   }
 }
+
+/* ============ 9. 遷移アニメーション ============ */
+/* タブ間: 並び順の後ろへ進む時は右から、戻る時は左から入ってくる */
+.vy-slide-forward-enter-active,
+.vy-slide-back-enter-active {
+  transition: opacity var(--vy-dur-3) var(--vy-ease-out), transform 360ms var(--vy-ease-out);
+}
+.vy-slide-forward-leave-active,
+.vy-slide-back-leave-active {
+  transition: opacity var(--vy-dur-1) ease-in, transform var(--vy-dur-2) ease-in;
+}
+.vy-slide-forward-enter-from { opacity: 0; transform: translateX(56px); }
+.vy-slide-forward-leave-to { opacity: 0; transform: translateX(-40px); }
+.vy-slide-back-enter-from { opacity: 0; transform: translateX(-56px); }
+.vy-slide-back-leave-to { opacity: 0; transform: translateX(40px); }
+
+/* 動画ページ: サムネイルが近づいてくる演出（heroTransition）に合わせ、ページ自体はフェードのみ */
+.vy-watch-enter-active { transition: opacity 320ms var(--vy-ease-out) 60ms; }
+.vy-watch-leave-active,
+.vy-fade-leave-active { transition: opacity var(--vy-dur-1) ease-in; }
+.vy-fade-enter-active { transition: opacity var(--vy-dur-3) var(--vy-ease-out); }
+.vy-watch-enter-from,
+.vy-watch-leave-to,
+.vy-fade-enter-from,
+.vy-fade-leave-to { opacity: 0; }
+
+/* 検索・チャンネルなど: 下からふわっと */
+.vy-page-enter-from { opacity: 0; transform: translateY(12px); }
+.vy-page-enter-active { transition: opacity var(--vy-dur-3) var(--vy-ease-out), transform 320ms var(--vy-ease-out); }
+
+/* ホームのタブ（急上昇・ゲーム・音楽）切り替え */
+.vy-tab-next-enter-active,
+.vy-tab-prev-enter-active {
+  transition: opacity var(--vy-dur-3) var(--vy-ease-out), transform 320ms var(--vy-ease-out);
+}
+.vy-tab-next-leave-active,
+.vy-tab-prev-leave-active {
+  transition: opacity var(--vy-dur-1) ease-in, transform var(--vy-dur-1) ease-in;
+}
+.vy-tab-next-enter-from { opacity: 0; transform: translateX(36px); }
+.vy-tab-next-leave-to { opacity: 0; transform: translateX(-24px); }
+.vy-tab-prev-enter-from { opacity: 0; transform: translateX(-36px); }
+.vy-tab-prev-leave-to { opacity: 0; transform: translateX(24px); }
+
+/* タブ切り替え時のチップの動き */
+#app .category-nav button {
+  transition: background-color var(--vy-dur-2) var(--vy-ease-in-out),
+    color var(--vy-dur-2) var(--vy-ease-in-out), scale var(--vy-dur-1) var(--vy-ease-out);
+}
+
+/* 横スライド中に横スクロールバーが出ないようにする */
+html body {
+  overflow-x: clip;
+}
