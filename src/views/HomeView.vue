@@ -13,8 +13,23 @@
     </nav>
 
     <main>
-      <div v-if="loading" class="loading">読み込み中...</div>
+      <div v-if="loading" class="home-skeleton" aria-busy="true" aria-label="読み込み中">
+        <div v-for="n in 6" :key="n" class="home-skeleton-card">
+          <div class="vy-skeleton home-skeleton-thumb"></div>
+          <div class="vy-skeleton home-skeleton-line"></div>
+          <div class="vy-skeleton home-skeleton-line short"></div>
+        </div>
+      </div>
       <div v-if="error" class="error">{{ error }}</div>
+
+      <div v-if="!loading && !error && sections.length" class="home-shelves">
+        <HomeShelf
+          v-for="sec in sections"
+          :key="sec.key"
+          :title="sec.title"
+          :videos="sec.videos"
+        />
+      </div>
 
       <VideoList
         v-if="!loading && !error && selectedVideos.length"
@@ -23,7 +38,7 @@
       />
     </main>
     <footer class="footer">
-      <p style="margin-block-start: 1px; color: var(--text-primary);">しあtube</p>
+      <p style="margin-block-start: 1px; color: var(--text-primary);">VYTUBE</p>
       <p style="color: var(--text-primary);">
         <a href="https://github.com/ajgpw/siatube" target="_blank" rel="noopener noreferrer">GitHub</a> |
         <a href="https://line.me/ti/g2/PT62G9W_N5WOkD7VECW3tftJlCn2KTJIVt6k7g" target="_blank" rel="noopener noreferrer">LINE</a> |
@@ -40,10 +55,14 @@
 
 <script>
 import VideoList from "@/components/video/VideoList.vue";
+import HomeShelf from "@/components/video/HomeShelf.vue";
+import { buildHomeSections } from "@/utils/recommendations.js";
+import { getHistoryVideos } from "@/services/storage/historyManager.js";
+import { getLikedVideos } from "@/services/storage/likesManager.js";
 import { APP_VERSION } from "@/config/version.js";
 
 export default {
-  components: { VideoList },
+  components: { VideoList, HomeShelf },
   data() {
     return {
       appVersion: APP_VERSION,
@@ -54,6 +73,7 @@ export default {
       },
       loading: false,
       error: null,
+      sections: [],
       selectedCategory: "trending",
       categories: [
         { key: "trending", label: "急上昇" },
@@ -74,10 +94,24 @@ export default {
     },
   },
   created() {
-    document.title = "しあチューブ - ホーム";
+    document.title = "VYTUBE - ホーム";
     this.fetchTrendData();
   },
   methods: {
+    async refreshSections() {
+      // 履歴の読み込みに失敗しても、ホーム自体の表示は止めない
+      let history = [];
+      try {
+        history = await getHistoryVideos();
+      } catch {
+        history = [];
+      }
+      this.sections = buildHomeSections({
+        trend: this.trend,
+        history,
+        likes: getLikedVideos(),
+      });
+    },
     async fetchTrendData() {
       this.loading = true;
       this.error = null;
@@ -86,6 +120,7 @@ export default {
         if (!res.ok) throw new Error("データ取得失敗");
         const data = await res.json();
         this.trend = data;
+        await this.refreshSections();
       } catch (e) {
         this.error = e?.message || "データ取得失敗";
       } finally {
@@ -125,6 +160,26 @@ export default {
 .category-nav button.active {
   background-color: var(--accent-color);
   color: var(--on-accent);
+}
+.home-shelves {
+  padding: var(--vy-space-2) 0 var(--vy-space-3);
+}
+.home-skeleton {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--vy-space-5) var(--vy-space-4);
+  padding: var(--vy-space-3);
+}
+.home-skeleton-thumb {
+  aspect-ratio: 16 / 9;
+}
+.home-skeleton-line {
+  height: 14px;
+  margin-top: var(--vy-space-2);
+  border-radius: 6px;
+}
+.home-skeleton-line.short {
+  width: 60%;
 }
 .error {
   color: var(--accent-weak);

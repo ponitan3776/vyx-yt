@@ -420,6 +420,25 @@
             </div>
             <StreamPlayer :videoId="videoId" :streamType="'3'" />
             <button
+              type="button"
+              class="vy-like-btn"
+              :class="{ 'is-liked': likedLocal }"
+              :aria-pressed="likedLocal ? 'true' : 'false'"
+              :title="likedLocal ? 'いいねを解除' : 'いいね'"
+              @click.stop="toggleLikeLocal"
+            >
+              <svg class="vy-like-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.6 5 6 5c2.1 0 3.4 1.1 4.2 2.3L12 9.8l1.8-2.5C14.6 6.1 15.9 5 18 5c3.4 0 5.1 3.4 3.6 6.8C19.5 16.4 12 21 12 21Z"
+                  :fill="likedLocal ? 'currentColor' : 'none'"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="vy-like-label">{{ likedLocal ? "いいね済み" : "いいね" }}</span>
+            </button>
+            <button
               class="add-playlist-btn"
               @click.stop="openPlaylistModal"
               title="プレイリストに追加"
@@ -534,6 +553,7 @@
 import { video as fetchVideo } from "@/services/api/siatubeApi.js";
 import { resolveThumbnailSource } from "@/services/network/thumbnailSource.js";
 import { addVideoToHistory } from "@/services/storage/historyManager.js";
+import { isLiked, toggleLike, onLikesChanged } from "@/services/storage/likesManager.js";
 import PlaylistComponent from "@/components/playlist/Playlist.vue";
 import Comment from "@/components/video/Comment.vue";
 import StreamPlayer from "@/components/player/StreamPlayer.vue";
@@ -584,6 +604,7 @@ export default {
       videoRequestSequence: 0,
       relatedRequestSequence: 0,
       nextPlaylistVideoId: "",
+      likedLocal: false,
     };
   },
   computed: {
@@ -955,6 +976,18 @@ export default {
       }
     },
 
+    syncLiked() {
+      this.likedLocal = isLiked(this.videoId);
+    },
+    toggleLikeLocal() {
+      if (!this.video || this.video.id !== this.videoId) return;
+      this.likedLocal = toggleLike({
+        id: this.videoId,
+        title: this.video.title,
+        author: this.video.author,
+        thumbnail: this.video.thumbnail,
+      });
+    },
     openPlaylistModal() {
       this.showPlaylistModal = true;
     },
@@ -1164,6 +1197,8 @@ export default {
 
     // initialize local subscribed state
     this.subscribedLocal = subscriptionManager.isSubscribed(this.authorId);
+    this.syncLiked();
+    this._offLikes = onLikesChanged(this.syncLiked);
 
     // watch for storage changes from other tabs
     this._storageHandler = (e) => {
@@ -1186,6 +1221,10 @@ export default {
       this.onSubscriptionsChanged
     );
     window.removeEventListener("storage", this._storageHandler);
+    if (this._offLikes) {
+      this._offLikes();
+      this._offLikes = null;
+    }
     if (this._autoplayTimer) {
       clearTimeout(this._autoplayTimer);
       this._autoplayTimer = null;
@@ -1196,6 +1235,7 @@ export default {
       immediate: true,
       handler(newId) {
         this.showFullDescription = false;
+        this.syncLiked();
         this.fetchVideoData(newId);
       },
     },

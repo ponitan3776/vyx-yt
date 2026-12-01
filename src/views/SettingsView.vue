@@ -389,7 +389,7 @@ const requestProxyStatusTooltipId = `${settingsViewId}-request-proxy-status-tool
 const proxyCreationGuideId = `${settingsViewId}-proxy-creation-guide`;
 const proxyCreationGuideTitleId = `${settingsViewId}-proxy-creation-guide-title`;
 const requestProxySuccessDescription =
-  "プロキシを経由して、正しくしあtubeサーバーに接続ができ有効なレスポンスが返って来ました来ました";
+  "プロキシを経由して、正しくVYTUBEのサーバーに接続ができ有効なレスポンスが返って来ました来ました";
 
 // Settings state
 const defaultPlaybackMode = ref("1");
