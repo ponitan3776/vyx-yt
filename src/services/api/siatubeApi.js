@@ -353,9 +353,9 @@ function finalizeRequestError(error, proxyUrl, proxyTransport) {
     finalError.originalMessage ||= finalError.message;
     finalError.message = proxyUsed
       ? proxyTransport === "jsonp"
-        ? "JSONPプロキシ経由でしあtubeサーバーに接続できませんでした。JSONPまたはプロキシ設定を確認してください。"
-        : "プロキシ経由でしあtubeサーバーに接続できませんでした。プロキシ設定またはネットワーク接続を確認してください。"
-      : "しあtubeサーバーに接続できませんでした。ネットワーク接続を確認してください。";
+        ? "JSONPプロキシ経由でVYTUBEのサーバーに接続できませんでした。JSONPまたはプロキシ設定を確認してください。"
+        : "プロキシ経由でVYTUBEのサーバーに接続できませんでした。プロキシ設定またはネットワーク接続を確認してください。"
+      : "VYTUBEのサーバーに接続できませんでした。ネットワーク接続を確認してください。";
 
     if (!proxyUsed) confirmDirectApiBlock(finalError);
   }
