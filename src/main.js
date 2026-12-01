@@ -3,6 +3,7 @@ import App from "./App.vue";
 import router from "./router/index.js";
 import "./styles/global.css";
 import "./styles/vytube-theme.css";
+import "./styles/vytube-ui.css";
 
 if (typeof console !== 'undefined') {
 	['log', 'warn', 'error', 'info', 'debug'].forEach((m) => {

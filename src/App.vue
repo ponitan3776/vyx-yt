@@ -60,7 +60,11 @@
         </button>
       </div>
     </div>
-    <router-view />
+    <router-view v-slot="{ Component }">
+      <Transition name="vy-page" mode="out-in">
+        <component :is="Component" />
+      </Transition>
+    </router-view>
     <WatchFooter v-if="route.path === '/watch'" />
   </main>
   <SettingsView />
