@@ -200,14 +200,15 @@ a.sidebar-item,
   }
 }
 
-/* ---- 動きを減らす設定 ---- */
+/* ---- 動きを減らす設定 ----
+   スライド・拡大などの「大きな動き」だけを止め、フェードや色の変化は残す。 */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+    transition-property: opacity, background-color, color, border-color, box-shadow, fill, stroke, visibility !important;
   }
 }
