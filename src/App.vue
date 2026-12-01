@@ -61,21 +61,25 @@
       </div>
     </div>
     <router-view v-slot="{ Component }">
-      <Transition name="vy-page" mode="out-in">
+      <Transition :name="pageTransition" mode="out-in">
         <component :is="Component" />
       </Transition>
     </router-view>
     <WatchFooter v-if="route.path === '/watch'" />
+    <MiniPlayer />
   </main>
   <SettingsView />
 </template>
 
 <script setup>
-import { onMounted } from "vue";
+import { onMounted, onBeforeUnmount, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import HeaderSearch from "@/components/layout/HeaderSearch.vue";
 import Sidebar from "@/components/layout/Sidebar.vue";
 import WatchFooter from "@/components/layout/WatchFooter.vue";
+import MiniPlayer from "@/components/player/MiniPlayer.vue";
+import { transitionNameFor } from "@/utils/pageTransition.js";
+import { installHeroCapture } from "@/utils/heroTransition.js";
 import SettingsView from "@/views/SettingsView.vue";
 import { useAppNotifications } from "@/composables/useAppNotifications.js";
 import { useSettingsModal } from "@/composables/useSettingsModal.js";
@@ -88,6 +92,17 @@ import {
 const route = useRoute();
 const router = useRouter();
 const { sidebarOpen, handleToggleSidebar } = useSidebar(route);
+
+// ページ遷移の種類（スライド方向など）は、遷移の直前に決める
+const pageTransition = ref("vy-page");
+const removeTransitionGuard = router.beforeEach((to, from) => {
+  pageTransition.value = transitionNameFor(from.path, to.path);
+});
+let removeHeroCapture = null;
+onBeforeUnmount(() => {
+  removeTransitionGuard();
+  if (removeHeroCapture) removeHeroCapture();
+});
 const { openSettingsModal } = useSettingsModal();
 const {
   connectionFailurePrompt,
@@ -115,6 +130,7 @@ function toggleDarkMode(isDarkMode) {
 }
 
 onMounted(() => {
+  removeHeroCapture = installHeroCapture();
   try {
     document.documentElement.classList.toggle(
       "dark-mode",
