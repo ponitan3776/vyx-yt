@@ -14,6 +14,8 @@ function setup() {
   const events = [];
   const clock = { now: 100000 };
   const context = vm.createContext({
+    getPref: () => 10,
+    onPrefsChanged: () => () => {},
     ref: (value) => ({ value }),
     computed: (fn) => ({ get value() { return fn(); } }),
     watch() {}, onMounted() {}, onBeforeUnmount() {},
