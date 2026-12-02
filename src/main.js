@@ -19,5 +19,8 @@ if (typeof console !== 'undefined') {
 
 // 表示設定は、描画前に <html> へ反映して初回のちらつきを防ぐ
 applyPrefs(getPrefs());
+try {
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => applyPrefs(getPrefs()));
+} catch {}
 
 createApp(App).use(router).mount("#app");

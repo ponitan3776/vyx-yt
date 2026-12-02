@@ -66,7 +66,7 @@
       </Transition>
     </router-view>
     <WatchFooter v-if="route.path === '/watch'" />
-    <MiniPlayer />
+    <PlayerHost />
     <ToastHost />
   </main>
   <SettingsView />
@@ -78,7 +78,7 @@ import { useRoute, useRouter } from "vue-router";
 import HeaderSearch from "@/components/layout/HeaderSearch.vue";
 import Sidebar from "@/components/layout/Sidebar.vue";
 import WatchFooter from "@/components/layout/WatchFooter.vue";
-import MiniPlayer from "@/components/player/MiniPlayer.vue";
+import PlayerHost from "@/components/player/PlayerHost.vue";
 import ToastHost from "@/components/layout/ToastHost.vue";
 import { installUiEffects } from "@/utils/uiEffects.js";
 import { transitionNameFor } from "@/utils/pageTransition.js";
