@@ -1063,6 +1063,7 @@ export default {
         });
         if (sequence !== this.videoRequestSequence || id !== this.videoId) return;
 
+        this._rateRetry = 0;
         this.video = data;
         this.nextContinuationToken =
           data["Related-videos"]?.nextContinuationToken || null;
@@ -1105,6 +1106,16 @@ export default {
         if (sequence !== this.videoRequestSequence || id !== this.videoId) return;
         console.error("fetchVideoData error:", err);
         this.video = null;
+        // サーバーの回数制限(429)の時は、少し待って自動でもう一度試す（最大2回）
+        if (err && err.status === 429 && (this._rateRetry || 0) < 2) {
+          this._rateRetry = (this._rateRetry || 0) + 1;
+          this.error = "アクセスが集中しています。少し待って、自動でもう一度読み込みます…";
+          clearTimeout(this._rateRetryTimer);
+          this._rateRetryTimer = setTimeout(() => {
+            if (this.videoId === id) this.fetchVideoData(id);
+          }, 6000 * this._rateRetry);
+          return;
+        }
         // エラーメッセージは既存の UI 用文字列を使う
         this.error =
           err && err.message && err.message !== ""
@@ -1273,6 +1284,7 @@ export default {
       this.onSubscriptionsChanged
     );
     window.removeEventListener("storage", this._storageHandler);
+    clearTimeout(this._rateRetryTimer);
     {
       // 再生中に別ページへ移動するなら、小さく再生を続ける。それ以外は終了
       const probe = probePlayback();
@@ -1296,6 +1308,8 @@ export default {
       immediate: true,
       handler(newId, oldId) {
         this.showFullDescription = false;
+        this._rateRetry = 0;
+        clearTimeout(this._rateRetryTimer);
         if (oldId !== undefined) {
           this.playEntryAnimation();
           this.$nextTick(() => this.registerHost());

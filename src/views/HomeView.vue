@@ -75,7 +75,7 @@
 import VideoList from "@/components/video/VideoList.vue";
 import HomeShelf from "@/components/video/HomeShelf.vue";
 import { buildHomeSections } from "@/utils/recommendations.js";
-import { getHistoryVideos } from "@/services/storage/historyManager.js";
+import { getHistoryRecordsLight } from "@/services/storage/historyManager.js";
 import { getLikedVideos } from "@/services/storage/likesManager.js";
 import { getPrimaryThumbnail } from "@/utils/formatters.js";
 import { hqThumb, currentDpr } from "@/utils/imageQuality.js";
@@ -146,7 +146,7 @@ export default {
       // 履歴の読み込みに失敗しても、ホーム自体の表示は止めない
       let history = [];
       try {
-        history = await getHistoryVideos();
+        history = await getHistoryRecordsLight();
       } catch {
         history = [];
       }
