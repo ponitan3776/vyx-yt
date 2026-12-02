@@ -2,7 +2,7 @@
   <section class="settings-section vy-prefs">
     <h3>VYTUBE 表示設定</h3>
 
-    <div v-for="row in rows" :key="row.key" class="vy-pref-row">
+    <div v-for="row in rows" :key="row.key" class="vy-pref-row" :class="{ 'is-toggle': row.type === 'toggle' }">
       <div class="vy-pref-text">
         <span class="vy-pref-label" :id="`vy-pref-${row.key}`">{{ row.label }}</span>
         <small v-if="row.hint">{{ row.hint }}</small>
@@ -60,6 +60,7 @@ const rows = [
   { key: "nav", label: "ナビゲーション", hint: "幅790px以上の配置。ドックは画面下に浮かぶメニューです。", options: [["dock", "ドック"], ["sidebar", "サイドバー"]] },
   { key: "dockAutoHide", type: "toggle", label: "ドックを自動で隠す", hint: "下へスクロールすると隠れ、上へ戻すと現れます。" },
   { key: "motion", label: "アニメーション", hint: "「なし」は全ての動きを止めます。", options: [["full", "標準"], ["calm", "控えめ"], ["off", "なし"]] },
+  { key: "followSystemMotion", type: "toggle", label: "端末の「視差効果を減らす」に従う", hint: "オンにすると、端末側で動きを減らす設定がある時は、スライドや拡大を止めます。" },
   { key: "heroCard", type: "toggle", label: "ホームの特集カード" },
   { key: "density", label: "動画カードの大きさ", options: [["comfortable", "ゆったり"], ["standard", "標準"], ["compact", "コンパクト"]] },
   { key: "accent", label: "アクセントカラー", options: [["rose", "ローズ"], ["blue", "ブルー"], ["green", "グリーン"], ["violet", "バイオレット"], ["amber", "アンバー"]] },
@@ -84,16 +85,20 @@ function reset() {
 
 <style scoped>
 .vy-pref-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0;
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
   border-top: 1px solid var(--border-color);
 }
 .vy-pref-row:first-of-type {
   border-top: 0;
   padding-top: 0;
+}
+/* スイッチは、説明と横並び。選択肢は、説明の下に幅いっぱいで折り返す */
+.vy-pref-row.is-toggle {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
 }
 .vy-pref-text {
   display: grid;
@@ -104,6 +109,8 @@ function reset() {
   color: var(--text-primary);
   font-size: 0.92rem;
   font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .vy-pref-text small {
   color: var(--text-secondary);
@@ -112,18 +119,21 @@ function reset() {
 .vy-seg {
   display: flex;
   flex-wrap: wrap;
-  flex-shrink: 0;
-  justify-content: flex-end;
   gap: 4px;
+  min-width: 0;
+  max-width: 100%;
   padding: 3px;
   border-radius: 12px;
   background: var(--hover-bg);
 }
 .vy-seg-btn {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-width: 0;
+  min-height: 38px;
   padding: 0 12px;
   border: 0;
   border-radius: 9px;
@@ -132,6 +142,7 @@ function reset() {
   font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 200ms var(--vy-ease-in-out), color 200ms var(--vy-ease-in-out),
     box-shadow 200ms var(--vy-ease-in-out);
@@ -142,6 +153,7 @@ function reset() {
   box-shadow: var(--vy-shadow-1);
 }
 .vy-swatch {
+  flex: 0 0 auto;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -204,17 +216,5 @@ function reset() {
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-}
-@media (max-width: 600px) {
-  .vy-pref-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .vy-seg {
-    justify-content: flex-start;
-  }
-  .vy-switch {
-    align-self: flex-start;
-  }
 }
 </style>
