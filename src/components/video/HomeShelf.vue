@@ -10,6 +10,7 @@
               :alt="v.title"
               loading="lazy"
               decoding="async"
+              fetchpriority="low"
               @error="onImgError($event, v.id)"
             />
           </div>
