@@ -13,7 +13,7 @@
         <li v-for="(r, index) in relatedVideos" :key="`${r.type}:${r.videoId}:${r.replaylistId || ''}`" :ref="(el) => { if (index === relatedVideos.length - 1) lastItem = el; }" class="related-item" :data-video-id="r.videoId">
           <router-link v-if="r.videoId" :to="rLink(r)" class="page-link">
             <div class="thumb-wrapper">
-              <img :src="r.base64imge" :alt="r.title" class="thumb-img" />
+              <img :src="thumbSrc(r.base64imge)" :alt="r.title" class="thumb-img" />
               <span v-if="r.duration" class="duration-badge" :class="{ 'badge-live': r.badge && r.badge.toLowerCase().includes('ライブ') }">{{ r.duration }}</span>
             </div>
           </router-link>
@@ -37,6 +37,8 @@
 
 <script>
 import PlaylistComponent from '@/components/playlist/Playlist.vue';
+import { hqThumb, currentDpr } from '@/utils/imageQuality.js';
+import { getPref } from '@/services/storage/uiPrefs.js';
 
 export default {
   name: 'RelatedList',
@@ -69,6 +71,9 @@ export default {
     },
   },
   methods: {
+    thumbSrc(url) {
+      return hqThumb(url, 190, { quality: getPref('imageQuality'), dpr: currentDpr() });
+    },
     rLink(r) {
       // If the related item itself is a playlist, link to that playlist
       if (r.type === "playlist") {

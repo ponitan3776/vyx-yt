@@ -11,7 +11,7 @@
               :data-duration="formatDuration(video.duration)"
             >
               <img
-                :src="video.thumbnails?.medium?.url || video.thumbnails?.standard?.url || getPrimaryThumbnail(video.id)"
+                :src="thumbSrc(video)"
                 :alt="video.title"
                 @error="onImageError($event, video.id)"
               />
@@ -34,7 +34,8 @@
             >
               <div class="channel-info">
                 <img 
-                  :src="video.channelIcon"
+                  :src="iconSrc(video.channelIcon, 32)"
+                  :data-orig="video.channelIcon"
                   :alt="video.channel + 'のアイコン'"
                   class="channel-icon"
                   @error="onChannelIconError"
@@ -82,6 +83,8 @@
 </template>
 
 <script>
+import { hqThumb, hqIcon, currentDpr } from "@/utils/imageQuality.js";
+import { getPref } from "@/services/storage/uiPrefs.js";
 import {
   formatDuration,
   formatPublishedAt,
@@ -105,6 +108,16 @@ export default {
     formatPublishedAt,
     formatViewCount,
     getPrimaryThumbnail,
+    // 表示サイズと画面密度に合わせて、取得できる範囲で高画質のサムネイルを選ぶ
+    thumbSrc(video) {
+      const original =
+        video.thumbnails?.medium?.url || video.thumbnails?.standard?.url || getPrimaryThumbnail(video.id);
+      const width = window.innerWidth < 540 ? window.innerWidth : 330;
+      return hqThumb(original, width, { quality: getPref("imageQuality"), dpr: currentDpr() });
+    },
+    iconSrc(url, size) {
+      return hqIcon(url, size, { quality: getPref("imageQuality"), dpr: currentDpr() });
+    },
     videoRoute(video) {
       const query = { v: video.id };
       if (video.type === "playlist" && video.playlistId) {
@@ -119,6 +132,12 @@ export default {
       }
     },
     onChannelIconError(event) {
+      const el = event.target;
+      if (el.dataset.orig && !el.dataset.retried && el.src !== el.dataset.orig) {
+        el.dataset.retried = "1";
+        el.src = el.dataset.orig;
+        return;
+      }
       event.target.style.display = "none";
     },
   },

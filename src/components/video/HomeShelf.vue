@@ -6,7 +6,7 @@
         <router-link :to="{ path: '/watch', query: { v: v.id } }" class="shelf-thumb-link">
           <div class="shelf-thumb">
             <img
-              :src="v.thumb || getPrimaryThumbnail(v.id)"
+              :src="thumbSrc(v)"
               :alt="v.title"
               loading="lazy"
               decoding="async"
@@ -32,6 +32,13 @@
 
 <script setup>
 import { getPrimaryThumbnail } from "@/utils/formatters.js";
+import { hqThumb, currentDpr } from "@/utils/imageQuality.js";
+import { getPref } from "@/services/storage/uiPrefs.js";
+
+function thumbSrc(v) {
+  const width = window.innerWidth < 540 ? window.innerWidth * 0.72 : 300;
+  return hqThumb(v.thumb || getPrimaryThumbnail(v.id), width, { quality: getPref("imageQuality"), dpr: currentDpr() });
+}
 
 defineProps({
   title: { type: String, required: true },
