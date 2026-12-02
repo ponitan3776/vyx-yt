@@ -1,0 +1,184 @@
+/* VYTUBE モーション & 表示設定。
+   動画視聴が主役なので、派手な動きは避け、「小さな動きの質」で上質さを出す。
+   - 演出は translate / scale / opacity のみ（個別プロパティ。既存の transform と干渉しない）
+   - 設定「アニメーション」: 標準=すべて / 控えめ=短く・段差演出なし / なし=停止 */
+
+/* ===== アクセントカラー（設定） ===== */
+html[data-vy-accent="blue"]   { --vy-brand:#3b82f6; --accent-color:#2563eb; --accent-dark:#1d4ed8; --link-color:#2563eb; --link-hover:#1d4ed8; }
+html[data-vy-accent="green"]  { --vy-brand:#10b981; --accent-color:#047857; --accent-dark:#065f46; --link-color:#047857; --link-hover:#065f46; }
+html[data-vy-accent="violet"] { --vy-brand:#8b5cf6; --accent-color:#7c3aed; --accent-dark:#6d28d9; --link-color:#7c3aed; --link-hover:#6d28d9; }
+html[data-vy-accent="amber"]  { --vy-brand:#f59e0b; --accent-color:#b45309; --accent-dark:#92400e; --link-color:#b45309; --link-hover:#92400e; }
+html.dark-mode[data-vy-accent="blue"]   { --vy-brand:#60a5fa; --accent-color:#3b82f6; --accent-dark:#2563eb; --link-color:#7db3ff; --link-hover:#a5c9ff; }
+html.dark-mode[data-vy-accent="green"]  { --vy-brand:#34d399; --accent-color:#10b981; --accent-dark:#059669; --link-color:#5eead4; --link-hover:#99f6e4; }
+html.dark-mode[data-vy-accent="violet"] { --vy-brand:#a78bfa; --accent-color:#8b5cf6; --accent-dark:#7c3aed; --link-color:#b9a4ff; --link-hover:#d0c2ff; }
+html.dark-mode[data-vy-accent="amber"]  { --vy-brand:#fbbf24; --accent-color:#f59e0b; --accent-dark:#d97706; --link-color:#fcd34d; --link-hover:#fde68a; }
+
+/* ===== 文字サイズ・カード密度・特集カード（設定） ===== */
+html[data-vy-text="small"] { font-size: 15px; }
+html[data-vy-text="large"] { font-size: 17.5px; }
+html[data-vy-hero="off"] #app .home-hero { display: none; }
+@media (min-width: 744px) {
+  html[data-vy-density="comfortable"] #app .video-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 40px 28px; }
+  html[data-vy-density="compact"] #app .video-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px 14px; }
+}
+
+/* ===== アニメーション「なし」 ===== */
+html[data-vy-motion="off"] *,
+html[data-vy-motion="off"] *::before,
+html[data-vy-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+/* ===== アニメーション「控えめ」: 全体に短く ===== */
+html[data-vy-motion="calm"] { --vy-dur-1: 80ms; --vy-dur-2: 130ms; --vy-dur-3: 190ms; }
+
+/* ===== 共通キーフレーム（個別プロパティ使用） ===== */
+@keyframes vy-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+@keyframes vy-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vy-sheet-in { from { opacity: 0; scale: 0.97; translate: 0 14px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+@keyframes vy-settle { from { scale: 1.08; } to { scale: 1; } }
+@keyframes vy-chip-pop { 0% { scale: 0.94; } 60% { scale: 1.05; } 100% { scale: 1; } }
+@keyframes vy-dock-in { from { opacity: 0; translate: 0 26px; } to { opacity: 1; translate: 0 0; } }
+@keyframes vy-pop-in { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; translate: 0 0; } }
+
+/* ===== 画像: 読み込み完了でふわっと表示（読み込み前だった画像だけ） ===== */
+#app img { transition: opacity 420ms var(--vy-ease-out); }
+#app img.vy-img-pending { opacity: 0; }
+
+/* ===== ヘッダー: スクロールすると境界線と影が現れる ===== */
+#app .header-wrapper:not(.watch-header) {
+  border-bottom: 1px solid transparent;
+  transition: border-color 300ms ease, box-shadow 300ms ease, background-color 300ms ease;
+}
+html[data-vy-scrolled="1"] #app .header-wrapper:not(.watch-header) {
+  border-bottom-color: var(--border-color);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 5%);
+}
+
+/* ===== ナビの「選択のしるし」: 選択中の項目へ滑らかに移動 ===== */
+#app .sidebar-nav { position: relative; }
+#app .sidebar-item { position: relative; z-index: 1; }
+#app .dock-indicator {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 460ms cubic-bezier(0.3, 1.12, 0.4, 1), width 360ms var(--vy-ease-out),
+    height 360ms var(--vy-ease-out), opacity 220ms ease;
+}
+#app .dock-indicator.is-ready { opacity: 1; }
+@media (max-width: 789px) {
+  #app .dock-indicator { display: block; border-radius: 14px; }
+}
+@media (min-width: 790px) {
+  html:not([data-vy-nav="sidebar"]) #app .dock-indicator { display: block; }
+  /* ドックの自動非表示 */
+  html[data-vy-dock-hide="on"][data-vy-dock="hidden"]:not([data-vy-nav="sidebar"]) #app .sidebar {
+    opacity: 0;
+    transform: translate(-50%, calc(100% + 40px));
+    pointer-events: none;
+  }
+  html[data-vy-dock-hide="on"][data-vy-dock="hidden"]:not([data-vy-nav="sidebar"]) #app .vy-mini {
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    transition: bottom 380ms var(--vy-ease-out);
+  }
+}
+
+/* ===== 検索: フォーカスで少し広がる ===== */
+@media (min-width: 744px) {
+  #app .header-search { transition: box-shadow 250ms ease, max-width 420ms var(--vy-ease-out); }
+  #app .header-search:focus-within { max-width: 720px; }
+}
+
+/* ===== 関連動画・サムネイルのホバー（マウス/トラックパッド接続時） ===== */
+@media (hover: hover) {
+  #app .related-item .thumb-wrapper { overflow: hidden; }
+  #app .related-item .thumb-img { transition: transform 500ms var(--vy-ease-out), opacity 420ms var(--vy-ease-out); }
+  #app .related-item:hover .thumb-img { transform: scale(1.05); }
+}
+
+/* ===== 設定画面の開く動き ===== */
+html:not([data-vy-motion="off"]) .settings-modal-overlay { animation: vy-fade-in 240ms ease both; }
+html:not([data-vy-motion="off"]) .settings-modal { animation: vy-sheet-in 380ms var(--vy-ease-out) backwards; }
+html:not([data-vy-motion="off"]) #app .suggestions-list { animation: vy-pop-in 200ms var(--vy-ease-out) backwards; }
+
+/* ===== 「標準」のときだけの段差演出（控えめ・なしでは出さない） ===== */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-vy-motion="full"] #app .category-nav button.active { animation: vy-chip-pop 380ms var(--vy-ease-out); }
+  html[data-vy-motion="full"] #app .home-hero-bg { animation: vy-settle 1500ms var(--vy-ease-out) backwards; }
+  html[data-vy-motion="full"] #app .home-hero-body > * { animation: vy-rise 640ms var(--vy-ease-out) backwards; }
+  html[data-vy-motion="full"] #app .home-hero-eyebrow { animation-delay: 120ms; }
+  html[data-vy-motion="full"] #app .home-hero-title { animation-delay: 200ms; }
+  html[data-vy-motion="full"] #app .home-hero-meta { animation-delay: 280ms; }
+  html[data-vy-motion="full"] #app .home-hero-play { animation-delay: 360ms; }
+  html[data-vy-motion="full"] #app .video-title { animation: vy-rise 560ms var(--vy-ease-out) 90ms backwards; }
+  html[data-vy-motion="full"] #app .related-section { animation: vy-rise 600ms var(--vy-ease-out) 200ms backwards; }
+}
+@media (min-width: 790px) and (prefers-reduced-motion: no-preference) {
+  html[data-vy-motion="full"]:not([data-vy-nav="sidebar"]) #app .sidebar { animation: vy-dock-in 640ms var(--vy-ease-out) 250ms backwards; }
+}
+
+
+/* カード・リストの順次表示（先頭12件まで少しずつ遅らせる） */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-vy-motion="full"] #app .video-list .video-item,
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card,
+  html[data-vy-motion="full"] #app .related-list .related-item,
+  html[data-vy-motion="full"] #app .likes-grid .likes-card {
+    animation: vy-rise 560ms var(--vy-ease-out) backwards;
+  }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(1),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(1),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(1),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(1) { animation-delay: 0ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(2),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(2),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(2),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(2) { animation-delay: 50ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(3),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(3),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(3),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(3) { animation-delay: 100ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(4),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(4),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(4),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(4) { animation-delay: 150ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(5),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(5),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(5),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(5) { animation-delay: 200ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(6),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(6),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(6),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(6) { animation-delay: 250ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(7),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(7),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(7),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(7) { animation-delay: 300ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(8),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(8),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(8),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(8) { animation-delay: 350ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(9),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(9),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(9),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(9) { animation-delay: 400ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(10),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(10),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(10),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(10) { animation-delay: 450ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(11),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(11),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(11),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(11) { animation-delay: 500ms; }
+  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(12),
+  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(12),
+  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(12),
+  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(12) { animation-delay: 550ms; }
+}

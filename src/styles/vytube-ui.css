@@ -101,8 +101,8 @@ html {
   background: transparent;
 }
 #app .brand-play-icon {
-  background: linear-gradient(135deg, #ff5473 0%, #e11d48 100%);
-  box-shadow: 0 2px 8px color-mix(in srgb, #e11d48 45%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--vy-brand) 72%, #fff) 0%, var(--accent-dark) 100%);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-dark) 45%, transparent);
 }
 #app .brand-name {
   font-weight: 800;
@@ -227,7 +227,7 @@ html {
     transform var(--vy-dur-3) var(--vy-ease-out);
 }
 #app .video-list .thumbnail-wrapper img {
-  transition: transform 0.5s var(--vy-ease-out);
+  transition: transform 0.5s var(--vy-ease-out), opacity 420ms var(--vy-ease-out);
 }
 @media (hover: hover) {
   #app .video-list .video-item:hover .thumbnail-wrapper {
@@ -467,7 +467,7 @@ html {
   }
   #app .sidebar-item.active {
     border-top: 0;
-    background: color-mix(in srgb, var(--accent-color) 13%, transparent);
+    background: transparent; /* 滑って動く .dock-indicator が選択背景を担当 */
   }
 }
 /* 1列（縦向きスマホ）: サムネイルを画面幅いっぱいに */

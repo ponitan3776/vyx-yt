@@ -3,18 +3,18 @@
 
 /* ============ A. フローティングドック（幅790px以上） ============ */
 @media (min-width: 790px) {
-  html body {
+  html:not([data-vy-nav="sidebar"]) body {
     --sidebar-offset: 0px !important; /* 設定画面などがサイドバー幅を参照するため */
   }
-  #app .toggle-sidebar-button {
+  html:not([data-vy-nav="sidebar"]) #app .toggle-sidebar-button {
     display: none;
   }
-  #app .sidebar,
-  #app .sidebar.compact-mode,
-  #app .sidebar.watch-sidebar,
-  #app .sidebar.hidden-mode,
-  #app .sidebar.hidden-mode.is-open,
-  body.settings-modal-open #app .sidebar {
+  html:not([data-vy-nav="sidebar"]) #app .sidebar,
+  html:not([data-vy-nav="sidebar"]) #app .sidebar.compact-mode,
+  html:not([data-vy-nav="sidebar"]) #app .sidebar.watch-sidebar,
+  html:not([data-vy-nav="sidebar"]) #app .sidebar.hidden-mode,
+  html:not([data-vy-nav="sidebar"]) #app .sidebar.hidden-mode.is-open,
+  html:not([data-vy-nav="sidebar"]) body.settings-modal-open #app .sidebar {
     display: block;
     position: fixed;
     top: auto;
@@ -36,18 +36,18 @@
     backdrop-filter: saturate(180%) blur(22px);
     box-shadow: var(--vy-shadow-3);
     z-index: 950;
-    transition: none;
+    transition: transform 380ms var(--vy-ease-out), opacity 260ms ease;
   }
-  #app .sidebar-nav {
+  html:not([data-vy-nav="sidebar"]) #app .sidebar-nav {
     flex-direction: row;
     width: auto;
     padding: 6px;
     gap: 4px;
     overflow: visible;
   }
-  #app .sidebar-item,
-  #app .sidebar.compact-mode .sidebar-item,
-  #app .sidebar-item.sidebar-button {
+  html:not([data-vy-nav="sidebar"]) #app .sidebar-item,
+  html:not([data-vy-nav="sidebar"]) #app .sidebar.compact-mode .sidebar-item,
+  html:not([data-vy-nav="sidebar"]) #app .sidebar-item.sidebar-button {
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -58,34 +58,34 @@
     border: 0;
     border-radius: 20px;
   }
-  #app .sidebar-icon,
-  #app .sidebar.compact-mode .sidebar-icon {
+  html:not([data-vy-nav="sidebar"]) #app .sidebar-icon,
+  html:not([data-vy-nav="sidebar"]) #app .sidebar.compact-mode .sidebar-icon {
     margin: 0;
   }
-  #app .sidebar-label,
-  #app .sidebar.compact-mode .sidebar-label {
+  html:not([data-vy-nav="sidebar"]) #app .sidebar-label,
+  html:not([data-vy-nav="sidebar"]) #app .sidebar.compact-mode .sidebar-label {
     display: block;
     max-width: 100%;
     font-size: 11px;
     line-height: 1.3;
     text-align: center;
   }
-  #app .sidebar-item.active,
-  #app .sidebar.compact-mode .sidebar-item.active {
+  html:not([data-vy-nav="sidebar"]) #app .sidebar-item.active,
+  html:not([data-vy-nav="sidebar"]) #app .sidebar.compact-mode .sidebar-item.active {
     border: 0;
-    background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+    background: transparent; /* 選択の背景は、滑って動く .dock-indicator が担当 */
   }
 
   /* 本文は全幅を使い、ドックに隠れない余白を下に確保 */
-  #app .app-content,
-  #app .app-content.sidebar-closed,
-  #app .app-content.watch-page,
-  #app .app-content.watch-page.sidebar-closed {
+  html:not([data-vy-nav="sidebar"]) #app .app-content,
+  html:not([data-vy-nav="sidebar"]) #app .app-content.sidebar-closed,
+  html:not([data-vy-nav="sidebar"]) #app .app-content.watch-page,
+  html:not([data-vy-nav="sidebar"]) #app .app-content.watch-page.sidebar-closed {
     margin-left: 0;
     padding-bottom: 112px;
   }
   /* ミニプレイヤーはドックの上に置く */
-  #app .vy-mini {
+  html:not([data-vy-nav="sidebar"]) #app .vy-mini {
     right: 24px;
     bottom: calc(108px + env(safe-area-inset-bottom, 0px));
   }
@@ -112,7 +112,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.8s var(--vy-ease-out);
+  transition: transform 0.8s var(--vy-ease-out), opacity 420ms var(--vy-ease-out);
 }
 #app .home-hero-shade {
   position: absolute;
