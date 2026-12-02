@@ -131,6 +131,32 @@ export async function getHistoryVideos() {
 }
 
 /**
+ * 履歴の一覧を、サムネイルの通信確認（プローブ）なしで取得する（ホームのおすすめ用）。
+ * getHistoryVideos() は呼ぶたびに画像の取得可否を通信で確認するため、頻繁に呼ぶ用途には使わない。
+ * サムネイルは、直近に確定済みの取得方式でそのまま解決する。
+ */
+export async function getHistoryRecordsLight() {
+  await initDB();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction([STORE_NAME], 'readonly');
+    const request = transaction.objectStore(STORE_NAME).index('timestamp').getAll();
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const records = request.result.slice().sort((a, b) => b.timestamp - a.timestamp);
+      resolve(
+        records.map((record) => ({
+          id: record.id,
+          title: record.title,
+          authorName: record.authorName,
+          thumbnail: resolveThumbnailSource(storedThumbnailValue(record)),
+          timestamp: record.timestamp,
+        })),
+      );
+    };
+  });
+}
+
+/**
  * 特定の動画を履歴から削除
  * @param {string} videoId
  */
