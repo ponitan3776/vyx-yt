@@ -32,6 +32,29 @@
       </Transition>
 
       <Transition name="t1g-fade">
+        <button
+          v-if="buttonsVisible"
+          type="button"
+          class="t1g-btn t1g-btn-center"
+          aria-label="再生・一時停止"
+          @pointerup.stop="togglePlay"
+        >
+          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+        </button>
+      </Transition>
+      <Transition name="t1g-fade">
+        <button
+          v-if="buttonsVisible"
+          type="button"
+          class="t1g-fs"
+          aria-label="全画面"
+          @pointerup.stop="toggleFullscreen"
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" fill="currentColor" /></svg>
+        </button>
+      </Transition>
+
+      <Transition name="t1g-fade">
         <div v-if="hint" :key="hint.key" class="t1g-hint" :class="hint.side < 0 ? 't1g-hint-left' : 't1g-hint-right'" aria-hidden="true">
           {{ hint.side < 0 ? "⏪" : "⏩" }} {{ hint.seconds }}秒
         </div>
@@ -75,6 +98,25 @@ function poll() {
   }
   // 再生位置を受け取れている時だけ、タップを受ける層を有効にする（効かないタップを奪わない）
   active.value = !!(coarse && controller && controller.state.ready);
+}
+
+function togglePlay() {
+  if (!controller) return;
+  if (controller.isPlaying) controller.pause();
+  else controller.play();
+  showButtons();
+}
+
+// YouTube側の操作バーはタップで呼び出せない場所があるため、全画面は私たちのボタンからも行えるようにする
+function toggleFullscreen() {
+  const target = root.value?.parentElement;
+  if (!target) return;
+  try {
+    const current = document.fullscreenElement || document.webkitFullscreenElement;
+    if (current) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    else (target.requestFullscreen || target.webkitRequestFullscreen)?.call(target);
+  } catch {}
+  showButtons();
 }
 
 function showButtons() {
@@ -174,6 +216,23 @@ onBeforeUnmount(() => {
   pointer-events: auto;
   touch-action: manipulation;
 }
+.t1g-btn-center { left: 50%; margin-left: -32px; }
+.t1g-fs {
+  position: absolute;
+  right: 10px;
+  bottom: 28%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 52%);
+  color: #fff;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.t1g-fs:active { scale: 0.92; }
 .t1g-btn-left { left: 12%; }
 .t1g-btn-right { right: 12%; }
 .t1g-btn:active { scale: 0.92; }
