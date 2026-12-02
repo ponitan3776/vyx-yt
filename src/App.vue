@@ -67,6 +67,7 @@
     </router-view>
     <WatchFooter v-if="route.path === '/watch'" />
     <MiniPlayer />
+    <ToastHost />
   </main>
   <SettingsView />
 </template>
@@ -78,6 +79,8 @@ import HeaderSearch from "@/components/layout/HeaderSearch.vue";
 import Sidebar from "@/components/layout/Sidebar.vue";
 import WatchFooter from "@/components/layout/WatchFooter.vue";
 import MiniPlayer from "@/components/player/MiniPlayer.vue";
+import ToastHost from "@/components/layout/ToastHost.vue";
+import { installUiEffects } from "@/utils/uiEffects.js";
 import { transitionNameFor } from "@/utils/pageTransition.js";
 import { installHeroCapture } from "@/utils/heroTransition.js";
 import SettingsView from "@/views/SettingsView.vue";
@@ -99,9 +102,11 @@ const removeTransitionGuard = router.beforeEach((to, from) => {
   pageTransition.value = transitionNameFor(from.path, to.path);
 });
 let removeHeroCapture = null;
+let removeUiEffects = null;
 onBeforeUnmount(() => {
   removeTransitionGuard();
   if (removeHeroCapture) removeHeroCapture();
+  if (removeUiEffects) removeUiEffects();
 });
 const { openSettingsModal } = useSettingsModal();
 const {
@@ -131,6 +136,7 @@ function toggleDarkMode(isDarkMode) {
 
 onMounted(() => {
   removeHeroCapture = installHeroCapture();
+  removeUiEffects = installUiEffects();
   try {
     document.documentElement.classList.toggle(
       "dark-mode",
