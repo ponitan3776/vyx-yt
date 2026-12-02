@@ -66,6 +66,7 @@ const stageStyle = computed(() =>
 
 function reducedMotion() {
   try {
+    if (document.documentElement.dataset.vyMotion === "off") return true;
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch {
     return false;

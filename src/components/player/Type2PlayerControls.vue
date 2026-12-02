@@ -54,18 +54,18 @@
         v-if="touchMode && controlsShown && !buffering && !settingsOpen && canSeek"
         type="button"
         class="center-skip skip-back"
-        aria-label="10秒戻る"
-        @click.stop="seekBy(-10)"
-      ><PlayerControlIcon name="back10" /><span class="skip-num" aria-hidden="true">10</span></button>
+        :aria-label="`${skipSec}秒戻る`"
+        @click.stop="seekBy(-skipSec)"
+      ><PlayerControlIcon name="back10" /><span class="skip-num" aria-hidden="true">{{ skipSec }}</span></button>
     </Transition>
     <Transition name="player-center">
       <button
         v-if="touchMode && controlsShown && !buffering && !settingsOpen && canSeek"
         type="button"
         class="center-skip skip-forward"
-        aria-label="10秒進む"
-        @click.stop="seekBy(10)"
-      ><PlayerControlIcon name="forward10" /><span class="skip-num" aria-hidden="true">10</span></button>
+        :aria-label="`${skipSec}秒進む`"
+        @click.stop="seekBy(skipSec)"
+      ><PlayerControlIcon name="forward10" /><span class="skip-num" aria-hidden="true">{{ skipSec }}</span></button>
     </Transition>
 
     <Transition name="player-center">
@@ -131,11 +131,11 @@
           <button type="button" class="control-button" :aria-label="playLabel" :data-tooltip="playLabel" @click="togglePlayback">
             <PlayerControlIcon :name="ended ? 'replay' : isPlaying ? 'pause' : 'play'" />
           </button>
-          <button type="button" class="control-button skip-button" :disabled="!canSeek" aria-label="10秒戻る (j)" data-tooltip="10秒戻る (j)" @click="seekBy(-10)">
-            <PlayerControlIcon name="back10" /><span class="skip-num" aria-hidden="true">10</span>
+          <button type="button" class="control-button skip-button" :disabled="!canSeek" :aria-label="`${skipSec}秒戻る (j)`" :data-tooltip="`${skipSec}秒戻る (j)`" @click="seekBy(-skipSec)">
+            <PlayerControlIcon name="back10" /><span class="skip-num" aria-hidden="true">{{ skipSec }}</span>
           </button>
-          <button type="button" class="control-button skip-button" :disabled="!canSeek" aria-label="10秒進む (l)" data-tooltip="10秒進む (l)" @click="seekBy(10)">
-            <PlayerControlIcon name="forward10" /><span class="skip-num" aria-hidden="true">10</span>
+          <button type="button" class="control-button skip-button" :disabled="!canSeek" :aria-label="`${skipSec}秒進む (l)`" :data-tooltip="`${skipSec}秒進む (l)`" @click="seekBy(skipSec)">
+            <PlayerControlIcon name="forward10" /><span class="skip-num" aria-hidden="true">{{ skipSec }}</span>
           </button>
           <div class="player-volume">
             <button type="button" class="control-button" :aria-label="muted || volume === 0 ? 'ミュート解除 (m)' : 'ミュート (m)'" :data-tooltip="muted || volume === 0 ? 'ミュート解除 (m)' : 'ミュート (m)'" @click="toggleMute">
@@ -160,6 +160,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import PlayerControlIcon from './PlayerControlIcon.vue';
+import { getPref, onPrefsChanged } from '../../services/storage/uiPrefs.js';
 
 const props = defineProps({
   media: { type: Object, default: null },
@@ -199,6 +200,9 @@ const statusMessage = ref('');
 const feedback = ref('');
 const feedbackKey = ref(0);
 const skipHint = ref(null);
+// スキップ秒数は表示設定で変更できる（既定10秒）
+const skipSec = ref(getPref('skipSeconds') || 10);
+const offPrefs = onPrefsChanged(() => { skipSec.value = getPref('skipSeconds') || 10; });
 let skipHintKey = 0;
 let skipHintTimer;
 let skipTotal = 0;
@@ -295,7 +299,7 @@ function onSurfaceDoubleClick(event) {
 }
 function showSkipHint(side) {
   clearTimeout(skipHintTimer);
-  skipTotal = skipChain && skipChain.side === side ? skipTotal + 10 : 10;
+  skipTotal = skipChain && skipChain.side === side ? skipTotal + skipSec.value : skipSec.value;
   skipHint.value = { side, seconds: skipTotal, key: ++skipHintKey };
   skipHintTimer = setTimeout(() => { skipHint.value = null; skipTotal = 0; }, 700);
 }
@@ -314,7 +318,7 @@ function onSurfaceTouch(event) {
     lastTouch = null;
     showSkipHint(side);
     skipChain.time = now;
-    seekBy(side * 10, true);
+    seekBy(side * skipSec.value, true);
     return;
   }
   if (lastTouch && lastTouch.side === side && now - lastTouch.time < 300) {
@@ -327,7 +331,7 @@ function onSurfaceTouch(event) {
     }
     showSkipHint(side);
     skipChain = { side, time: now };
-    seekBy(side * 10, true);
+    seekBy(side * skipSec.value, true);
     return;
   }
   skipChain = null;
@@ -428,7 +432,7 @@ function onKeydown(event) {
   const actions = {
     ' ': togglePlayback, k: togglePlayback, m: toggleMute, f: toggleFullscreen,
     arrowleft: () => seekBy(-5), arrowright: () => seekBy(5),
-    j: () => seekBy(-10), l: () => seekBy(10),
+    j: () => seekBy(-skipSec.value), l: () => seekBy(skipSec.value),
     arrowup: () => setVolume((muted.value ? 0 : volume.value) + 0.05),
     arrowdown: () => setVolume((muted.value ? 0 : volume.value) - 0.05),
     home: () => seekTo(timelineStart.value), end: () => seekTo(timelineEnd.value),
@@ -498,6 +502,7 @@ onMounted(() => {
   mediaQuery.addEventListener('change', updateTouchMode);
 });
 onBeforeUnmount(() => {
+  offPrefs();
   mediaCleanup();
   clearHideTimer();
   [feedbackTimer, clickTimer, touchTimer, skipHintTimer].forEach(clearTimeout);
