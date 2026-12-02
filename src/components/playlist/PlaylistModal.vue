@@ -8,7 +8,7 @@
         <ul>
           <li v-for="pl in playlists" :key="pl.id">
             <button class="pl-item" @click="addToPlaylist(pl.id)">
-              <img v-if="pl.thumbnail" :src="pl.thumbnail" class="pl-thumb" />
+              <img v-if="pl.thumbnail" :src="thumbSrc(pl.thumbnail, 120)" class="pl-thumb" />
               <span style="color: var(--normal-text);" class="pl-name">{{ pl.name }}</span>
               <span style="color: var(--normal-text);" class="pl-count">({{ pl.items?.length || 0 }})</span>
             </button>
@@ -28,6 +28,7 @@
 </template>
 
 <script setup>
+import { thumbSrc } from "@/utils/imageQuality.js";
 import { ref, onMounted } from 'vue';
 import { getPlaylists, createPlaylist, addVideoToPlaylist } from '@/services/storage/playlistManager.js';
 import { toRaw } from 'vue';

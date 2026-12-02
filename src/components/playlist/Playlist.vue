@@ -41,7 +41,7 @@
           <div v-if="displayType === 'watch'" class="watch-layout">
             <div class="thumbnail-wrapper small-thumb">
               <img
-                :src="item.thumbnail || getPrimaryThumbnail(item.videoId)"
+                :src="thumbSrc(item.thumbnail || getPrimaryThumbnail(item.videoId), 180)"
                 class="thumbnail"
                 @error="onImageError($event, item.videoId)"
               />
@@ -73,7 +73,7 @@
           <div v-else>
             <div class="thumbnail-wrapper">
               <img
-                :src="item.thumbnail || getPrimaryThumbnail(item.videoId)"
+                :src="thumbSrc(item.thumbnail || getPrimaryThumbnail(item.videoId), 330)"
                 class="thumbnail"
                 @error="onImageError($event, item.videoId)"
               />
@@ -114,6 +114,7 @@
 </template>
 
 <script setup>
+import { thumbSrc } from "@/utils/imageQuality.js";
 import { ref, nextTick, computed, watch } from "vue";
 import { useRoute } from "vue-router";
 import { playlist as fetchPlaylist } from "@/services/api/siatubeApi.js";
