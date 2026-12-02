@@ -1,0 +1,67 @@
+<template>
+  <div class="vy-toasts" aria-live="polite" role="status">
+    <TransitionGroup name="vy-toast">
+      <div v-for="t in items" :key="t.id" class="vy-toast" :class="`is-${t.kind}`" @click="dismiss(t.id)">
+        {{ t.message }}
+      </div>
+    </TransitionGroup>
+  </div>
+</template>
+
+<script setup>
+import { ref, onBeforeUnmount } from "vue";
+import { subscribeToasts, dismissToast } from "@/utils/toast.js";
+
+const items = ref([]);
+const off = subscribeToasts((list) => {
+  items.value = list;
+});
+const dismiss = (id) => dismissToast(id);
+onBeforeUnmount(off);
+</script>
+
+<style scoped>
+.vy-toasts {
+  position: fixed;
+  right: 0;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.vy-toast {
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 92%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--vy-shadow-3);
+  color: var(--bg-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  pointer-events: auto;
+}
+.vy-toast-enter-active {
+  transition: opacity 260ms var(--vy-ease-out), transform 320ms var(--vy-ease-out);
+}
+.vy-toast-leave-active {
+  position: absolute;
+  transition: opacity 200ms ease-in, transform 200ms ease-in;
+}
+.vy-toast-enter-from {
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+}
+.vy-toast-leave-to {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+}
+.vy-toast-move {
+  transition: transform 260ms var(--vy-ease-out);
+}
+</style>

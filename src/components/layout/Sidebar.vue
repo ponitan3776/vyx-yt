@@ -1,6 +1,12 @@
 <template>
   <aside class="sidebar" :class="{ 'watch-sidebar': isWatchPage, 'compact-mode': !isOpen && !isHidden, 'hidden-mode': isHidden, 'is-open': isHidden && isOpen }">
-    <nav class="sidebar-nav" aria-label="メインメニュー">
+    <nav ref="navRef" class="sidebar-nav" aria-label="メインメニュー">
+      <span
+        class="dock-indicator"
+        :class="{ 'is-ready': indicator.ready }"
+        :style="{ transform: `translate(${indicator.x}px, ${indicator.y}px)`, width: indicator.w + 'px', height: indicator.h + 'px' }"
+        aria-hidden="true"
+      ></span>
       <router-link to="/" class="sidebar-item" :class="{ active: isActive('/') }">
         <span class="sidebar-icon">
           <span class="yt-icon-shape style-scope yt-icon ytSpecIconShapeHost"><div style="width: 100%; height: 100%; display: block; fill: currentcolor;"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style="pointer-events: none; display: inherit; width: 100%; height: 100%;"><path d="m11.485 2.143-8 4.8-2 1.2a1 1 0 001.03 1.714L3 9.567V20a2 2 0 002 2h6v-7h2v7h6a2 2 0 002-2V9.567l.485.29a1 1 0 001.03-1.714l-2-1.2-8-4.8a1 1 0 00-1.03 0ZM5 8.366l7-4.2 7 4.2V20h-4v-5.5a1.5 1.5 0 00-1.5-1.5h-3A1.5 1.5 0 009 14.5V20H5V8.366Z"></path></svg></div></span>
@@ -147,6 +153,35 @@ export default {
     const route = useRoute();
     const isActive = (path) => route.path === path;
 
+    // 選択中の項目へ滑るように移動する「しるし」（ドック／下部ナビ表示のときだけ見える）
+    const navRef = ref(null);
+    const indicator = ref({ x: 0, y: 0, w: 0, h: 0, ready: false });
+    let resizeObserver = null;
+    const updateIndicator = () => {
+      nextTick(() => {
+        const nav = navRef.value;
+        const el = nav && nav.querySelector('.sidebar-item.active');
+        if (!el || !el.offsetWidth) {
+          indicator.value = { ...indicator.value, ready: false };
+          return;
+        }
+        indicator.value = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, ready: true };
+      });
+    };
+    watch(() => route.path, updateIndicator);
+    onMounted(() => {
+      updateIndicator();
+      window.addEventListener('resize', updateIndicator);
+      if (typeof ResizeObserver === 'function' && navRef.value) {
+        resizeObserver = new ResizeObserver(updateIndicator);
+        resizeObserver.observe(navRef.value);
+      }
+    });
+    onUnmounted(() => {
+      window.removeEventListener('resize', updateIndicator);
+      if (resizeObserver) resizeObserver.disconnect();
+    });
+
     onMounted(() => {
       // Clear localStorage sidebar state on page load - always use screen-size defaults
       try {
@@ -202,7 +237,9 @@ export default {
       settingsModal,
       openSettings,
       isActive,
-      toggleSidebarInHiddenMode
+      toggleSidebarInHiddenMode,
+      navRef,
+      indicator
     };
   },
   methods: {
