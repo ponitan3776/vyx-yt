@@ -24,7 +24,8 @@
           role="button"
         >
           <img
-            :src="authorThumbnailUrl"
+            :src="iconSrc(authorThumbnailUrl, 44)"
+            :data-orig="authorThumbnailUrl"
             alt="チャンネルアイコン"
             class="channel-icon"
             @error="onImageError"
@@ -556,6 +557,9 @@ import { addVideoToHistory } from "@/services/storage/historyManager.js";
 import { isLiked, toggleLike, onLikesChanged } from "@/services/storage/likesManager.js";
 import { openMini, closeMini, takeResume } from "@/services/playerSession.js";
 import { peekController } from "@/utils/ytIframeControl.js";
+import { hqIcon, currentDpr } from "@/utils/imageQuality.js";
+import { getPref } from "@/services/storage/uiPrefs.js";
+import { showToast } from "@/utils/toast.js";
 import { consumeHero, playHero } from "@/utils/heroTransition.js";
 import PlaylistComponent from "@/components/playlist/Playlist.vue";
 import Comment from "@/components/video/Comment.vue";
@@ -1058,7 +1062,7 @@ export default {
     // 再生中に別ページへ移動する時、ミニプレイヤーとして再生を続ける
     captureForMini() {
       try {
-        if (this.$route.path === "/watch") return;
+        if (this.$route.path === "/watch" || getPref("miniPlayer") === false) return;
         const st = this.readPlayerState();
         if (!st || !st.playing || !Number.isFinite(st.time) || st.time < 1) return;
         if (!this.video || this.video.id !== this.videoId) return;
@@ -1083,6 +1087,7 @@ export default {
         author: this.video.author,
         thumbnail: this.video.thumbnail,
       });
+      showToast(this.likedLocal ? "いいねしました" : "いいねを解除しました");
     },
     openPlaylistModal() {
       this.showPlaylistModal = true;
@@ -1178,7 +1183,16 @@ export default {
     getPrimaryThumbnail(id) {
       return resolveThumbnailSource(id);
     },
+    iconSrc(url, size) {
+      return hqIcon(url, size, { quality: getPref("imageQuality"), dpr: currentDpr() });
+    },
     onImageError(event) {
+      const el = event.target;
+      if (el.dataset.orig && !el.dataset.retried && el.src !== el.dataset.orig) {
+        el.dataset.retried = "1";
+        el.src = el.dataset.orig;
+        return;
+      }
       event.target.style.display = "none";
     },
     toggleDescription() {

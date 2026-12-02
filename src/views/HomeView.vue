@@ -78,6 +78,8 @@ import { buildHomeSections } from "@/utils/recommendations.js";
 import { getHistoryVideos } from "@/services/storage/historyManager.js";
 import { getLikedVideos } from "@/services/storage/likesManager.js";
 import { getPrimaryThumbnail } from "@/utils/formatters.js";
+import { hqThumb, currentDpr } from "@/utils/imageQuality.js";
+import { getPref } from "@/services/storage/uiPrefs.js";
 import { APP_VERSION } from "@/config/version.js";
 
 // 画面を行き来しても読み込み待ちが出ないよう、取得済みデータをメモリに保持する（保存データではない）
@@ -115,7 +117,8 @@ export default {
     heroImage() {
       const v = this.heroVideo;
       if (!v) return "";
-      return v.thumbnails?.standard?.url || v.thumbnails?.medium?.url || getPrimaryThumbnail(v.id);
+      const original = v.thumbnails?.standard?.url || v.thumbnails?.medium?.url || getPrimaryThumbnail(v.id);
+      return hqThumb(original, Math.min(window.innerWidth, 1100), { quality: getPref("imageQuality"), dpr: currentDpr() });
     },
     selectedVideos() {
       return this.trend[this.selectedCategory] || [];

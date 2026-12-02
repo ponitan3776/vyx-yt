@@ -19,6 +19,8 @@
 
       <div class="settings-modal-content">
 
+        <VytubeDisplaySettings />
+
 
         <!-- リクエストプロキシ -->
         <section class="settings-section">
@@ -338,6 +340,7 @@
 </template>
 
 <script setup>
+import VytubeDisplaySettings from "@/components/settings/VytubeDisplaySettings.vue";
 import {
   ref,
   onMounted,
