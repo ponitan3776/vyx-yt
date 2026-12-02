@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, beforeEach } from "node:test";
 import { sanitizePrefs, PREF_DEFAULTS, getPrefs, setPref, applyPrefs, _resetCacheForTest } from "../src/services/storage/uiPrefs.js";
-import { hqThumb, fallbackThumb, hqIcon } from "../src/utils/imageQuality.js";
+import { hqThumb, fallbackThumb, hqIcon, hqBanner, fallbackImage } from "../src/utils/imageQuality.js";
 
 function fakeStorage() {
   const m = new Map();
@@ -62,4 +62,29 @@ test("チャンネルアイコンは小さい時だけ拡大する", () => {
   assert.match(hqIcon(icon, 44, { dpr: 2 }), /=s88/);
   assert.match(hqIcon("https://yt3.ggpht.com/abc=s176-c-k", 44, { dpr: 2 }), /=s176/);
   assert.equal(hqIcon("https://example.com/x=s48", 44, { dpr: 2 }), "https://example.com/x=s48");
+});
+
+test("画像サイズを変える時は、署名付きの sqp / rs を外す（同じサイズなら残す）", () => {
+  const signed = "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg?sqp=-oaymwEc&rs=AOn4CL&x=1";
+  const bigger = hqThumb(signed, 600, { dpr: 2 });
+  assert.match(bigger, /maxresdefault\.jpg/);
+  assert.ok(!bigger.includes("sqp") && !bigger.includes("rs="));
+  assert.ok(bigger.includes("x=1"));
+  const same = hqThumb(signed, 230, { dpr: 2 }); // hq のまま
+  assert.ok(same.includes("sqp=-oaymwEc"));
+});
+
+test("バナーは表示幅に合わせて拡大し、節約設定・対象外は変更しない", () => {
+  const banner = "https://yt3.googleusercontent.com/abc=w1060-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj";
+  assert.match(hqBanner(banner, 1100, { dpr: 2 }), /=w2200-fcrop64/);
+  assert.match(hqBanner(banner, 1100, { dpr: 1, quality: "high" }), /=w2560/);
+  assert.equal(hqBanner(banner, 1100, { dpr: 2, quality: "saver" }), banner);
+  assert.equal(hqBanner("https://example.com/b=w1060", 1100, { dpr: 2 }), "https://example.com/b=w1060");
+});
+
+test("大きく取れなかった時の控えめなサイズ（アイコン・バナー）", () => {
+  assert.match(fallbackImage("https://yt3.ggpht.com/abc=s176-c-k"), /=s88/);
+  assert.match(fallbackImage("https://yt3.googleusercontent.com/abc=w2560-fcrop64"), /=w1060/);
+  assert.equal(fallbackImage("https://yt3.ggpht.com/abc=s88-c-k"), null);
+  assert.equal(fallbackImage("https://example.com/a=s176"), null);
 });
