@@ -19,6 +19,7 @@ export const PREF_DEFAULTS = {
   nav: "dock",
   dockAutoHide: true,
   motion: "full",
+  followSystemMotion: false,
   heroCard: true,
   density: "standard",
   accent: "rose",
@@ -92,6 +93,12 @@ export function applyPrefs(prefs = getPrefs(), root = globalThis.document?.docum
   d.vyNav = prefs.nav;
   d.vyDockHide = prefs.dockAutoHide ? "on" : "off";
   d.vyMotion = prefs.motion;
+  // 端末の「視差効果を減らす」に従うのは、設定でオンにした時だけ
+  let systemReduce = false;
+  try {
+    systemReduce = !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  } catch {}
+  d.vyReduce = prefs.followSystemMotion && systemReduce ? "1" : "0";
   d.vyHero = prefs.heroCard ? "on" : "off";
   d.vyDensity = prefs.density;
   d.vyAccent = prefs.accent;
