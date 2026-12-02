@@ -9,8 +9,8 @@ const MAX_AGE = 1500;
 
 function reducedMotion() {
   try {
-    if (document.documentElement.dataset.vyMotion === "off") return true;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const d = document.documentElement.dataset;
+    return d.vyMotion === "off" || d.vyReduce === "1";
   } catch {
     return false;
   }
