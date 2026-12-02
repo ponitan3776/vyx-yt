@@ -4,7 +4,7 @@
  * 外部通信なし・乱数なし。同じ入力なら同じ結果になる。
  */
 
-const SHELF_SIZE = 12;
+const SHELF_SIZE = 10;
 const LIKE_WEIGHT = 3;
 const HISTORY_WEIGHT = 1;
 
