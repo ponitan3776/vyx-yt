@@ -28,7 +28,7 @@
       >
         <div class="thumbnail-wrapper">
           <img
-            :src="video.thumbnail || 'https://via.placeholder.com/320x180?text=No+Image'"
+            :src="thumbSrc(video.thumbnail, 330) || 'https://via.placeholder.com/320x180?text=No+Image'"
             :alt="video.title"
             class="thumbnail"
             @error="onImageError"
@@ -58,6 +58,7 @@
 </template>
 
 <script setup>
+import { thumbSrc } from "@/utils/imageQuality.js";
 import { ref, onMounted, computed, inject } from 'vue';
 import { useRouter } from 'vue-router';
 import { getHistoryVideos, removeVideoFromHistory, clearHistory } from "@/services/storage/historyManager.js";

@@ -32,7 +32,7 @@
         <div class="banner" :class="{ 'has-image': channel.banner && !bannerFailed }">
           <img
             v-if="channel.banner && !bannerFailed"
-            :src="channel.banner"
+            :src="bannerSrc(channel.banner, 1100)"
             alt=""
             class="banner-image"
             @error="bannerFailed = true"
@@ -44,7 +44,7 @@
           <div class="channel-avatar-wrap">
             <img
               v-if="channel.avatar && !avatarFailed"
-              :src="channel.avatar"
+              :src="iconSrc(channel.avatar, 96)"
               :alt="`${channel.title}のチャンネルアイコン`"
               class="channel-avatar"
               @error="avatarFailed = true"
@@ -126,7 +126,7 @@
               <div class="featured-media">
                 <img
                   v-if="featureImage && !featureImageFailed"
-                  :src="featureImage"
+                  :src="thumbSrc(featureImage, 640)"
                   :alt="topVideo.title"
                   @error="handleFeatureImageError"
                 />
@@ -426,6 +426,7 @@
 </template>
 
 <script setup>
+import { thumbSrc, iconSrc, bannerSrc } from "@/utils/imageQuality.js";
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import ChannelContentCard from "@/components/channel/ChannelContentCard.vue";

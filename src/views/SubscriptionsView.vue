@@ -21,7 +21,7 @@
         @contextmenu.prevent="remove(s.id)"
         title="右クリックで登録解除"
       >
-        <img v-if="s.icon" :src="s.icon" class="round-icon" />
+        <img v-if="s.icon" :src="iconSrc(s.icon, 72)" class="round-icon" />
         <div v-else class="round-icon fallback"></div>
         <div class="name">{{ s.name }}</div>
       </div>
@@ -36,6 +36,7 @@
 </template>
 
 <script setup>
+import { iconSrc } from "@/utils/imageQuality.js";
 import { ref, onMounted, onUnmounted } from 'vue';
 import Playlist from '@/components/playlist/Playlist.vue';
 import ChannelView from '@/views/ChannelView.vue';

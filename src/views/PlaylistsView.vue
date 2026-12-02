@@ -23,7 +23,7 @@
       <div class="playlists-grid">
         <div v-for="pl in playlists" :key="pl.id" class="playlist-card" @click="select(pl)">
           <div class="pl-thumb">
-            <img v-if="pl.thumbnail" :src="pl.thumbnail" loading="lazy" />
+            <img v-if="pl.thumbnail" :src="thumbSrc(pl.thumbnail, 300)" loading="lazy" />
             <div v-else class="pl-placeholder">{{ pl.name.charAt(0) || 'P' }}</div>
             
             <div class="pl-overlay">
@@ -64,7 +64,7 @@
             <div class="sidebar-content">
               <div class="detail-thumb">
                 <img v-if="selected.items?.[0]?.thumbnail"
-                     :src="selected.items[0].thumbnail" />
+                     :src="thumbSrc(selected.items[0].thumbnail, 360)" />
                 <div v-else class="detail-placeholder">{{ selected.name.charAt(0) }}</div>
               </div>
               
@@ -90,7 +90,7 @@
                 <div class="index-number">{{ index + 1 }}</div>
                 
                 <div class="item-thumb-wrapper" @click="playVideoDirect(item.id)">
-                  <img v-if="item.thumbnail" :src="item.thumbnail" class="item-thumb" />
+                  <img v-if="item.thumbnail" :src="thumbSrc(item.thumbnail, 180)" class="item-thumb" />
                   <div v-else class="item-thumb-placeholder"></div>
                 </div>
 
@@ -119,6 +119,7 @@
 </template>
 
 <script setup>
+import { thumbSrc } from "@/utils/imageQuality.js";
 import { ref, onMounted } from 'vue';
 import { getPlaylists, createPlaylist as createPl, deletePlaylist as deletePl, getPlaylistById, removeVideoFromPlaylist } from '@/services/storage/playlistManager.js';
 import { useRouter } from 'vue-router';

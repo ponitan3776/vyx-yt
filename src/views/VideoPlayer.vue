@@ -1,18 +1,8 @@
 <template>
   <div class="page-container yt-watch-page">
     <div class="main-content" v-if="video">
-      <div class="main-video-wrapper">
-        <StreamPlayer
-          :videoId="videoId"
-          :videoTitle="title"
-          :videoArtist="video.author?.name || ''"
-          :videoThumbnail="video.thumbnail || ''"
-          :streamType="resolvedStreamType"
-          @ended="onPlayerEnded"
-          @play-autoplay-candidate="onPlayAutoplayCandidate"
-          @autoplay-no-suitable-video="onAutoplayNoSuitableVideo"
-        />
-      </div>
+      <!-- プレイヤー本体は App 直下の PlayerHost にあり、この枠に重なって表示される（ページ移動でも作り直されない） -->
+      <div class="main-video-wrapper"></div>
 
       <h1 class="video-title" ref="videoTitle">{{ title }}</h1>
       <div class="video-info channel-info">
@@ -555,8 +545,8 @@ import { video as fetchVideo } from "@/services/api/siatubeApi.js";
 import { resolveThumbnailSource } from "@/services/network/thumbnailSource.js";
 import { addVideoToHistory } from "@/services/storage/historyManager.js";
 import { isLiked, toggleLike, onLikesChanged } from "@/services/storage/likesManager.js";
-import { openMini, closeMini, takeResume } from "@/services/playerSession.js";
-import { peekController } from "@/utils/ytIframeControl.js";
+import { enterWatch, showWatch, setSlot, leaveWatch } from "@/services/playerSession.js";
+import { probePlayback } from "@/utils/playbackProbe.js";
 import { hqIcon, currentDpr } from "@/utils/imageQuality.js";
 import { getPref } from "@/services/storage/uiPrefs.js";
 import { showToast } from "@/utils/toast.js";
@@ -986,98 +976,43 @@ export default {
     syncLiked() {
       this.likedLocal = isLiked(this.videoId);
     },
-    // 画面に実際に表示されているプレイヤー枠・video要素を探す（枠は複数ある）
-    findPlayerWrapper() {
-      const wrappers = Array.from(document.querySelectorAll(".main-video-wrapper"));
-      return wrappers.find((w) => w.getBoundingClientRect().width > 0) || null;
-    },
-    findPlayerVideo() {
-      for (const w of document.querySelectorAll(".main-video-wrapper")) {
-        const v = w.querySelector("video");
-        if (v) return v;
-      }
-      return null;
+    // プレイヤーを重ねる枠（動画の読み込み中は、読み込み表示の枠）
+    findSlot() {
+      return this.$el && this.$el.querySelector ? this.$el.querySelector(".main-video-wrapper") : null;
     },
     // サムネイルからプレイヤーへ近づく演出（クリック元が記録されている時だけ）
     playEntryAnimation() {
       const hero = consumeHero();
       if (!hero) return;
       this.$nextTick(() => {
-        requestAnimationFrame(() => playHero(this.findPlayerWrapper(), hero));
+        requestAnimationFrame(() => playHero(this.findSlot(), hero));
       });
     },
-    // 画面に表示されているプレイヤーの再生状態を、方式（Type1=iframe / Type2=video）を問わず取得する
-    readPlayerState() {
-      for (const w of document.querySelectorAll(".main-video-wrapper")) {
-        const video = w.querySelector("video");
-        if (video && w.querySelector(".type2-controls")) {
-          const ready = video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0;
-          return {
-            kind: "2",
-            wrapper: w,
-            ready,
-            playing: !video.paused && !video.ended,
-            time: video.currentTime,
-            duration: video.duration,
-            seekTo: (t) => {
-              try {
-                video.currentTime = t;
-              } catch {}
-            },
-          };
-        }
-        const iframe = w.querySelector(".player-surface iframe");
-        const ctl = iframe && peekController(iframe);
-        if (ctl) {
-          return {
-            kind: "1",
-            wrapper: w,
-            ready: ctl.state.ready && ctl.state.duration > 0,
-            playing: ctl.isPlaying,
-            time: ctl.state.currentTime,
-            duration: ctl.state.duration,
-            seekTo: (t) => ctl.seekTo(t),
-          };
-        }
+    // PlayerHost へ「この動画ページが枠とハンドラを持つ」ことを知らせる
+    registerHost() {
+      if (!this._hostHandlers) {
+        this._hostHandlers = {
+          onEnded: (payload) => this.onPlayerEnded(payload),
+          onPlayAutoplayCandidate: (payload) => this.onPlayAutoplayCandidate(payload),
+          onAutoplayNoSuitableVideo: () => this.onAutoplayNoSuitableVideo(),
+        };
       }
-      return null;
+      enterWatch(this.videoId, this.findSlot(), this._hostHandlers);
+      this.syncHost();
     },
-    // ミニプレイヤーから戻った時、同じ動画なら再生位置を引き継ぐ
-    applyResume() {
-      const target = takeResume(this.videoId);
-      if (!target || target < 1) return;
-      let tries = 0;
-      clearInterval(this._resumeTimer);
-      this._resumeTimer = setInterval(() => {
-        tries++;
-        const st = this.readPlayerState();
-        if (st && st.ready) {
-          clearInterval(this._resumeTimer);
-          if (target < st.duration - 2 && st.time < 3) st.seekTo(target);
-        } else if (tries > 80) {
-          clearInterval(this._resumeTimer);
-        }
-      }, 250);
-    },
-    // 再生中に別ページへ移動する時、ミニプレイヤーとして再生を続ける
-    captureForMini() {
-      try {
-        if (this.$route.path === "/watch" || getPref("miniPlayer") === false) return;
-        const st = this.readPlayerState();
-        if (!st || !st.playing || !Number.isFinite(st.time) || st.time < 1) return;
-        if (!this.video || this.video.id !== this.videoId) return;
-        const r = st.wrapper.getBoundingClientRect();
-        openMini({
-          kind: st.kind,
-          videoId: this.videoId,
-          title: this.video.title || "",
-          artist: this.video.author?.name || "",
-          thumbnail: typeof this.video.thumbnail === "string" ? this.video.thumbnail : "",
-          time: st.time,
-          watchPath: this._watchFullPath || `/watch?v=${this.videoId}`,
-          fromRect: r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null,
-        });
-      } catch {}
+    // 動画情報が揃ったらプレイヤーを表示する（同じ動画の再生中なら何も作り直さない）
+    syncHost() {
+      const slot = this.findSlot();
+      if (slot) setSlot(slot);
+      if (!this.video || !this.videoId) return;
+      showWatch({
+        videoId: this.videoId,
+        title: this.title,
+        artist: this.video.author?.name || "",
+        thumbnail: typeof this.video.thumbnail === "string" ? this.video.thumbnail : "",
+        streamType: this.resolvedStreamType,
+        watchPath: this.$route.fullPath,
+      });
     },
     toggleLikeLocal() {
       if (!this.video || this.video.id !== this.videoId) return;
@@ -1296,6 +1231,11 @@ export default {
       }
     },
   },
+  updated() {
+    // 読み込み表示の枠 ⇄ 本来の枠が入れ替わった時に、重ねる先を追従させる
+    const slot = this.findSlot();
+    if (slot) setSlot(slot);
+  },
   mounted() {
     window.scrollTo(0, 0);
     document.addEventListener("click", this.handleClickOutside);
@@ -1309,9 +1249,7 @@ export default {
     this.subscribedLocal = subscriptionManager.isSubscribed(this.authorId);
     this.syncLiked();
     this._offLikes = onLikesChanged(this.syncLiked);
-    this._watchFullPath = this.$route.fullPath;
-    closeMini();
-    this.applyResume();
+    this.registerHost();
     this.playEntryAnimation();
 
     // watch for storage changes from other tabs
@@ -1335,8 +1273,12 @@ export default {
       this.onSubscriptionsChanged
     );
     window.removeEventListener("storage", this._storageHandler);
-    this.captureForMini();
-    clearInterval(this._resumeTimer);
+    {
+      // 再生中に別ページへ移動するなら、小さく再生を続ける。それ以外は終了
+      const probe = probePlayback();
+      const toMini = getPref("miniPlayer") !== false && this.$route.path !== "/watch" && !!probe && probe.playing;
+      leaveWatch({ toMini });
+    }
     if (this._offLikes) {
       this._offLikes();
       this._offLikes = null;
@@ -1347,12 +1289,17 @@ export default {
     }
   },
   watch: {
+    // 動画情報の取得・切り替わり後（DOM更新後）に、PlayerHost へ反映する
+    video: { handler() { this.syncHost(); }, flush: "post" },
+    resolvedStreamType: { handler() { this.syncHost(); }, flush: "post" },
     videoId: {
       immediate: true,
       handler(newId, oldId) {
         this.showFullDescription = false;
-        this._watchFullPath = this.$route.fullPath;
-        if (oldId !== undefined) this.playEntryAnimation();
+        if (oldId !== undefined) {
+          this.playEntryAnimation();
+          this.$nextTick(() => this.registerHost());
+        }
         this.syncLiked();
         this.fetchVideoData(newId);
       },

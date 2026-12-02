@@ -58,6 +58,7 @@
 </template>
 
 <script setup>
+import { thumbSrc } from "@/utils/imageQuality.js";
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import {
   getLikedVideos,
@@ -75,7 +76,7 @@ function reload() {
 }
 
 function thumbOf(v) {
-  return v.thumbnail || getPrimaryThumbnail(v.id);
+  return thumbSrc(v.thumbnail || getPrimaryThumbnail(v.id), 330);
 }
 
 function onImgError(event, id) {
