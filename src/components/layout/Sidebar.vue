@@ -3,7 +3,7 @@
     <nav ref="navRef" class="sidebar-nav" aria-label="メインメニュー">
       <span
         class="dock-indicator"
-        :class="{ 'is-ready': indicator.ready }"
+        :class="{ 'is-ready': indicator.ready, 'is-instant': indicator.instant }"
         :style="{ transform: `translate(${indicator.x}px, ${indicator.y}px)`, width: indicator.w + 'px', height: indicator.h + 'px' }"
         aria-hidden="true"
       ></span>
@@ -155,7 +155,7 @@ export default {
 
     // 選択中の項目へ滑るように移動する「しるし」（ドック／下部ナビ表示のときだけ見える）
     const navRef = ref(null);
-    const indicator = ref({ x: 0, y: 0, w: 0, h: 0, ready: false });
+    const indicator = ref({ x: 0, y: 0, w: 0, h: 0, ready: false, instant: false });
     let resizeObserver = null;
     const updateIndicator = () => {
       nextTick(() => {
@@ -165,7 +165,14 @@ export default {
           indicator.value = { ...indicator.value, ready: false };
           return;
         }
-        indicator.value = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, ready: true };
+        // 最初の表示（または非表示からの復帰）は、左上から滑らず、その場に出す
+        const first = !indicator.value.ready;
+        indicator.value = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, ready: true, instant: first };
+        if (first) {
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            indicator.value = { ...indicator.value, instant: false };
+          }));
+        }
       });
     };
     watch(() => route.path, updateIndicator);
