@@ -29,6 +29,7 @@ test("設定は新しいキーにだけ保存され、data属性へ反映され�
   assert.equal(root.dataset.vyAccent, "blue");
   assert.equal(root.dataset.vyNav, "dock");
   assert.equal(root.dataset.vyDockHide, "on");
+  assert.equal(root.dataset.vyReduce, "0", "端末設定に従うのは、設定をオンにした時だけ");
 });
 
 test("サムネイルは必要な幅に合わせて画質を選ぶ", () => {

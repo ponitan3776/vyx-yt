@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { transitionNameFor } from "../src/utils/pageTransition.js";
-import { openMini, closeMini, getState, setResume, takeResume, subscribe } from "../src/services/playerSession.js";
+import { enterWatch, showWatch, leaveWatch, closeSession, resetForNewVideo, getState, subscribe } from "../src/services/playerSession.js";
 
 test("タブ順に応じてスライド方向が決まる", () => {
   assert.equal(transitionNameFor("/", "/subscriptions"), "vy-slide-forward");
@@ -17,25 +17,37 @@ test("動画ページへの出入りと、その他の遷移", () => {
   assert.equal(transitionNameFor("/", "/"), "vy-page");
 });
 
-test("ミニプレイヤーの状態: 開く・閉じる・購読", () => {
-  const seen = [];
-  const off = subscribe((s) => seen.push(s.mini && s.mini.videoId));
-  openMini({ videoId: "abc", time: 12 });
-  assert.equal(getState().mini.videoId, "abc");
-  closeMini();
-  assert.equal(getState().mini, null);
-  assert.deepEqual(seen, ["abc", null]);
+test("プレイヤーの居場所: 動画ページ → ミニ → 同じ動画へ戻る（作り直さない）", () => {
+  const modes = [];
+  const off = subscribe((s) => modes.push(s.mode));
+  const slot = {};
+  enterWatch("v1", slot, { onEnded() {} });
+  assert.equal(getState().mode, "hidden", "最初は動画情報待ち");
+  showWatch({ videoId: "v1", title: "t" });
+  assert.equal(getState().mode, "watch");
+  const session = getState().session;
+  leaveWatch({ toMini: true });
+  assert.equal(getState().mode, "mini");
+  assert.equal(getState().slot, null);
+  enterWatch("v1", {}, null);
+  assert.equal(getState().mode, "watch", "同じ動画なら、枠へ戻るだけ");
+  assert.equal(getState().session.videoId, session.videoId);
   off();
-  openMini({});
-  assert.equal(getState().mini, null, "videoId が無い場合は開かない");
+  assert.deepEqual(modes, ["hidden", "watch", "mini", "watch"]);
+  closeSession();
 });
 
-test("再開位置は同じ動画・60秒以内に1回だけ返る", () => {
-  setResume("v1", 42.5, 1000);
-  assert.equal(takeResume("v1", 2000), 42.5);
-  assert.equal(takeResume("v1", 2000), null);
-  setResume("v1", 10, 1000);
-  assert.equal(takeResume("v2", 2000), null);
-  setResume("v1", 10, 1000);
-  assert.equal(takeResume("v1", 62000), null);
+test("別の動画を開く / ミニにしない場合は、再生を終了する", () => {
+  showWatch({ videoId: "a" });
+  leaveWatch({ toMini: true });
+  enterWatch("b", {}, null);
+  assert.equal(getState().session, null);
+  assert.equal(getState().mode, "hidden");
+  showWatch({ videoId: "b" });
+  leaveWatch({ toMini: false });
+  assert.equal(getState().session, null);
+  showWatch({ videoId: "c" });
+  resetForNewVideo();
+  assert.equal(getState().session, null);
+  closeSession();
 });
