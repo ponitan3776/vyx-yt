@@ -7,7 +7,7 @@
       <header class="post-author">
         <img
           v-if="authorIcon"
-          :src="authorIcon"
+          :src="iconSrc(authorIcon, 40)"
           class="author-avatar"
           alt=""
           loading="lazy"
@@ -104,7 +104,7 @@
         <div class="thumbnail-frame">
           <img
             v-if="primaryImage && !imageFailed"
-            :src="primaryImage"
+            :src="thumbSrc(primaryImage, 330)"
             :alt="item.title || 'コンテンツのサムネイル'"
             class="thumbnail"
             loading="lazy"
@@ -134,7 +134,7 @@
         <div v-if="item.author || authorIcon" class="author-line">
           <img
             v-if="authorIcon"
-            :src="authorIcon"
+            :src="iconSrc(authorIcon, 28)"
             class="mini-avatar"
             alt=""
             loading="lazy"
@@ -167,6 +167,7 @@
 </template>
 
 <script setup>
+import { thumbSrc, iconSrc } from "@/utils/imageQuality.js";
 import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { resolveThumbnailSource } from "@/services/network/thumbnailSource.js";

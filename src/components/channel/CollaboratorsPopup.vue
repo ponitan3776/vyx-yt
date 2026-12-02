@@ -12,7 +12,7 @@
             @click="close"
             :aria-label="c.name ? `チャンネル ${c.name} を開く` : 'チャンネルを開く'"
           >
-            <img :src="c.thumbnail || ''" class="collab-thumb" alt="コラボチャンネルのサムネイル" @error="onImgError($event)" />
+            <img :src="iconSrc(c.thumbnail, 48) || ''" class="collab-thumb" alt="コラボチャンネルのサムネイル" @error="onImgError($event)" />
             <div class="collab-meta">
               <div class="collab-name">{{ c.name || '情報なし' }}</div>
               <div class="collab-sub">{{ c.subtitle || c.subscribers || '' }}</div>
@@ -20,7 +20,7 @@
           </router-link>
 
           <div v-else class="collab-link" tabindex="0" role="group" :aria-label="c.name || '情報なし'">
-            <img :src="c.thumbnail || ''" class="collab-thumb" alt="コラボチャンネルのサムネイル" @error="onImgError($event)" />
+            <img :src="iconSrc(c.thumbnail, 48) || ''" class="collab-thumb" alt="コラボチャンネルのサムネイル" @error="onImgError($event)" />
             <div class="collab-meta">
               <div class="collab-name">{{ c.name || '情報なし' }}</div>
               <div class="collab-sub">{{ c.subtitle || c.subscribers || '' }}</div>
@@ -33,6 +33,7 @@
 </template>
 
 <script setup>
+import { iconSrc } from "@/utils/imageQuality.js";
 import { defineProps, defineEmits } from 'vue';
 const props = defineProps({ collaborators: { type: Array, default: () => [] } });
 const emit = defineEmits(['close']);

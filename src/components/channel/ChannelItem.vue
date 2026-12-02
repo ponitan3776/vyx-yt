@@ -2,7 +2,7 @@
   <router-link :to="`/channel/${video.id}`" class="thumbnail-link">
     <div class="channel-thumbnail-wrapper">
       <img
-        :src="video.channelIcon || video.icon"
+        :src="largeIcon(video.channelIcon || video.icon)"
         :alt="getChannelName() + 'のアイコン'"
         class="channel-icon-large"
         @error="onChannelIconError"
@@ -24,6 +24,7 @@
 </template>
 
 <script>
+import { iconSrc } from "@/utils/imageQuality.js";
 export default {
   props: {
     video: {
@@ -32,6 +33,9 @@ export default {
     },
   },
   methods: {
+    largeIcon(url) {
+      return iconSrc(url, 120);
+    },
     getChannelName() {
       return this.video.channel || this.video.name;
     },
