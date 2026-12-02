@@ -85,8 +85,7 @@
     padding-bottom: 112px;
   }
   /* ミニプレイヤーはドックの上に置く */
-  html:not([data-vy-nav="sidebar"]) #app .vy-mini {
-    right: 24px;
+  html:not([data-vy-nav="sidebar"]) body .vy-host.is-mini {
     bottom: calc(108px + env(safe-area-inset-bottom, 0px));
   }
 }
@@ -190,10 +189,20 @@
     align-self: flex-start;
     max-height: calc(100vh - 88px);
     padding: 16px;
-    overflow-y: auto;
+    overflow: hidden auto; /* 横スクロールは出さない */
     border: 1px solid var(--border-color);
     border-radius: 22px;
     background: var(--bg-secondary);
     scrollbar-width: thin;
   }
+}
+
+/* 関連動画の一覧: 中身が幅を押し広げて横にはみ出さないように */
+#app .related-section,
+#app .related-list {
+  min-width: 0;
+  max-width: 100%;
+}
+#app .related-list > * {
+  min-width: 0;
 }

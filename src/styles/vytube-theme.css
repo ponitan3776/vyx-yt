@@ -200,15 +200,14 @@ a.sidebar-item,
   }
 }
 
-/* ---- 動きを減らす設定 ----
-   スライド・拡大などの「大きな動き」だけを止め、フェードや色の変化は残す。 */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-property: opacity, background-color, color, border-color, box-shadow, fill, stroke, visibility !important;
-  }
+/* ---- 動きを減らす ----
+   「表示設定 > 端末の視差効果に従う」をオンにし、かつ端末で「視差効果を減らす」が有効な時だけ働く。
+   スライド・拡大などの「大きな動き」を止め、フェードや色の変化は残す。 */
+html[data-vy-reduce="1"] *,
+html[data-vy-reduce="1"] *::before,
+html[data-vy-reduce="1"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-property: opacity, background-color, color, border-color, box-shadow, fill, stroke, visibility !important;
 }

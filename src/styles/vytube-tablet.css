@@ -34,7 +34,7 @@
     gap: 28px;
     padding: 24px 28px 40px;
   }
-  #app .player-surface {
+  html body .vy-host .player-surface {
     border-radius: 18px;
   }
   #app .video-title {
@@ -114,40 +114,31 @@
     font-size: 1rem;
   }
   /* プレイヤー: ボタン・中央ボタンを大きく */
-  #app .player-toolbar {
+  html body .vy-host .player-toolbar {
     height: 56px;
   }
-  #app .control-button {
+  html body .vy-host .control-button {
     flex-basis: 52px;
     width: 52px;
     height: 52px;
   }
-  #app .player-settings-menu {
+  html body .vy-host .player-settings-menu {
     bottom: 96px;
   }
-  #app .center-skip {
+  html body .vy-host .center-skip {
     width: 60px;
     height: 60px;
     margin-top: -30px;
   }
-  #app .skip-back {
+  html body .vy-host .skip-back {
     left: calc(50% - 124px);
   }
-  #app .skip-forward {
+  html body .vy-host .skip-forward {
     left: calc(50% + 64px);
   }
-  #app .center-play {
+  html body .vy-host .center-play {
     width: 84px;
     height: 84px;
     margin: -42px 0 0 -42px;
-  }
-}
-
-/* ============ ミニプレイヤー: タブレットでは少し大きく・余白を広く ============ */
-@media (min-width: 790px) and (max-width: 1366px) {
-  #app .vy-mini {
-    right: 24px;
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    width: min(380px, 40vw);
   }
 }

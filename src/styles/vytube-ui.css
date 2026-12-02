@@ -326,7 +326,7 @@ html {
 }
 
 /* ============ 7. 視聴ページ ============ */
-#app .player-surface {
+html body .vy-host .player-surface {
   border-radius: 16px;
   box-shadow: var(--vy-shadow-2);
 }
@@ -385,7 +385,8 @@ html {
   font-weight: 700;
 }
 #app .related-item {
-  margin: 0 -8px 6px;
+  margin: 0 0 6px;
+  min-width: 0;
   padding: 8px;
   border-radius: 14px;
   transition: background-color var(--vy-dur-2) var(--vy-ease-in-out),
@@ -435,7 +436,7 @@ html {
     top: 64px;
     padding: 10px 14px;
   }
-  #app .player-surface {
+  html body .vy-host .player-surface {
     border-radius: 0;
     box-shadow: none;
   }
@@ -538,3 +539,27 @@ html {
 html body {
   overflow-x: clip;
 }
+
+/* プレイヤー本体は PlayerHost にあり、動画ページの枠は「場所取り」。空の枠は16:9の黒で高さを保つ */
+#app .main-video-wrapper:empty {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  background: #000;
+}
+@media (max-width: 789px) {
+  #app .main-video-wrapper:empty {
+    border-radius: 0;
+  }
+}
+
+/* 動画ページの文字・関連動画は、PlayerHost（z-index:1）の光彩より上に描く */
+#app .main-content > :not(.main-video-wrapper),
+#app .related-section {
+  position: relative;
+  z-index: 2;
+}
+
+/* 全画面の時は角丸・影を外す */
+html body .vy-host .player-surface:fullscreen { border-radius: 0; box-shadow: none; }
+html body .vy-host .player-surface:-webkit-full-screen { border-radius: 0; box-shadow: none; }

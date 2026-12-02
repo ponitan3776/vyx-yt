@@ -66,13 +66,15 @@ html[data-vy-scrolled="1"] #app .header-wrapper:not(.watch-header) {
   left: 0;
   z-index: 0;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 17%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-color) 22%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: transform 460ms cubic-bezier(0.3, 1.12, 0.4, 1), width 360ms var(--vy-ease-out),
     height 360ms var(--vy-ease-out), opacity 220ms ease;
 }
 #app .dock-indicator.is-ready { opacity: 1; }
+#app .dock-indicator.is-instant { transition: transform 0s, width 0s, height 0s, opacity 220ms ease; }
 @media (max-width: 789px) {
   #app .dock-indicator { display: block; border-radius: 14px; }
 }
@@ -84,9 +86,9 @@ html[data-vy-scrolled="1"] #app .header-wrapper:not(.watch-header) {
     transform: translate(-50%, calc(100% + 40px));
     pointer-events: none;
   }
-  html[data-vy-dock-hide="on"][data-vy-dock="hidden"]:not([data-vy-nav="sidebar"]) #app .vy-mini {
+  html:not([data-vy-nav="sidebar"]) body .vy-host.is-mini { transition: bottom 380ms var(--vy-ease-out); }
+  html[data-vy-dock-hide="on"][data-vy-dock="hidden"]:not([data-vy-nav="sidebar"]) body .vy-host.is-mini {
     bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    transition: bottom 380ms var(--vy-ease-out);
   }
 }
 
@@ -109,76 +111,76 @@ html:not([data-vy-motion="off"]) .settings-modal { animation: vy-sheet-in 380ms 
 html:not([data-vy-motion="off"]) #app .suggestions-list { animation: vy-pop-in 200ms var(--vy-ease-out) backwards; }
 
 /* ===== 「標準」のときだけの段差演出（控えめ・なしでは出さない） ===== */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-vy-motion="full"] #app .category-nav button.active { animation: vy-chip-pop 380ms var(--vy-ease-out); }
-  html[data-vy-motion="full"] #app .home-hero-bg { animation: vy-settle 1500ms var(--vy-ease-out) backwards; }
-  html[data-vy-motion="full"] #app .home-hero-body > * { animation: vy-rise 640ms var(--vy-ease-out) backwards; }
-  html[data-vy-motion="full"] #app .home-hero-eyebrow { animation-delay: 120ms; }
-  html[data-vy-motion="full"] #app .home-hero-title { animation-delay: 200ms; }
-  html[data-vy-motion="full"] #app .home-hero-meta { animation-delay: 280ms; }
-  html[data-vy-motion="full"] #app .home-hero-play { animation-delay: 360ms; }
-  html[data-vy-motion="full"] #app .video-title { animation: vy-rise 560ms var(--vy-ease-out) 90ms backwards; }
-  html[data-vy-motion="full"] #app .related-section { animation: vy-rise 600ms var(--vy-ease-out) 200ms backwards; }
+@media all {
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .category-nav button.active { animation: vy-chip-pop 380ms var(--vy-ease-out); }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .home-hero-bg { animation: vy-settle 1500ms var(--vy-ease-out) backwards; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .home-hero-body > * { animation: vy-rise 640ms var(--vy-ease-out) backwards; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .home-hero-eyebrow { animation-delay: 120ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .home-hero-title { animation-delay: 200ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .home-hero-meta { animation-delay: 280ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .home-hero-play { animation-delay: 360ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-title { animation: vy-rise 560ms var(--vy-ease-out) 90ms backwards; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-section { animation: vy-rise 600ms var(--vy-ease-out) 200ms backwards; }
 }
-@media (min-width: 790px) and (prefers-reduced-motion: no-preference) {
-  html[data-vy-motion="full"]:not([data-vy-nav="sidebar"]) #app .sidebar { animation: vy-dock-in 640ms var(--vy-ease-out) 250ms backwards; }
+@media (min-width: 790px) {
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]):not([data-vy-nav="sidebar"]) #app .sidebar { animation: vy-dock-in 640ms var(--vy-ease-out) 250ms backwards; }
 }
 
 
 /* カード・リストの順次表示（先頭12件まで少しずつ遅らせる） */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-vy-motion="full"] #app .video-list .video-item,
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card,
-  html[data-vy-motion="full"] #app .related-list .related-item,
-  html[data-vy-motion="full"] #app .likes-grid .likes-card {
+@media all {
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item,
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card,
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item,
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card {
     animation: vy-rise 560ms var(--vy-ease-out) backwards;
   }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(1),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(1),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(1),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(1) { animation-delay: 0ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(2),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(2),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(2),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(2) { animation-delay: 50ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(3),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(3),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(3),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(3) { animation-delay: 100ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(4),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(4),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(4),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(4) { animation-delay: 150ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(5),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(5),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(5),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(5) { animation-delay: 200ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(6),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(6),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(6),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(6) { animation-delay: 250ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(7),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(7),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(7),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(7) { animation-delay: 300ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(8),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(8),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(8),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(8) { animation-delay: 350ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(9),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(9),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(9),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(9) { animation-delay: 400ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(10),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(10),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(10),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(10) { animation-delay: 450ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(11),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(11),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(11),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(11) { animation-delay: 500ms; }
-  html[data-vy-motion="full"] #app .video-list .video-item:nth-child(12),
-  html[data-vy-motion="full"] #app .shelf-row .shelf-card:nth-child(12),
-  html[data-vy-motion="full"] #app .related-list .related-item:nth-child(12),
-  html[data-vy-motion="full"] #app .likes-grid .likes-card:nth-child(12) { animation-delay: 550ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(1),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(1),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(1),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(1) { animation-delay: 0ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(2),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(2),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(2),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(2) { animation-delay: 50ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(3),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(3),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(3),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(3) { animation-delay: 100ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(4),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(4),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(4),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(4) { animation-delay: 150ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(5),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(5),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(5),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(5) { animation-delay: 200ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(6),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(6),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(6),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(6) { animation-delay: 250ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(7),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(7),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(7),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(7) { animation-delay: 300ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(8),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(8),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(8),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(8) { animation-delay: 350ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(9),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(9),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(9),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(9) { animation-delay: 400ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(10),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(10),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(10),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(10) { animation-delay: 450ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(11),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(11),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(11),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(11) { animation-delay: 500ms; }
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .video-list .video-item:nth-child(12),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .shelf-row .shelf-card:nth-child(12),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .related-list .related-item:nth-child(12),
+  html[data-vy-motion="full"]:not([data-vy-reduce="1"]) #app .likes-grid .likes-card:nth-child(12) { animation-delay: 550ms; }
 }
