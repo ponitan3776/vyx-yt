@@ -5,9 +5,10 @@
  *  - 高画質サムネイルが無かった場合の、一段下の画質への切り替え
  */
 import { getPref } from "../services/storage/uiPrefs.js";
-import { fallbackThumb } from "./imageQuality.js";
+import { fallbackThumb, fallbackImage } from "./imageQuality.js";
 
-const THUMB_SELECTOR = ".thumbnail-wrapper img, .thumb-img, .shelf-thumb img, .likes-thumb img, .home-hero-bg";
+const THUMB_SELECTOR =
+  ".thumbnail-wrapper img, .thumb-img, .shelf-thumb img, .likes-thumb img, .home-hero-bg, .pl-thumb img, .item-thumb, .banner-image, .round-icon, .channel-avatar";
 
 export function installUiEffects() {
   const root = document.documentElement;
@@ -50,10 +51,12 @@ export function installUiEffects() {
     settle(img);
     const tries = Number(img.dataset.vyErr || 0);
     if (tries >= 3) return;
-    const next = fallbackThumb(img.src);
+    const next = fallbackThumb(img.src) || fallbackImage(img.src);
     if (next) {
       img.dataset.vyErr = String(tries + 1);
       img.src = next;
+      // こちらで代わりの画像を試す間は、各画面の「画像エラー」処理（代替画像への差し替えなど）を走らせない
+      event.stopPropagation();
     }
   };
   document.addEventListener("load", onLoad, true);
