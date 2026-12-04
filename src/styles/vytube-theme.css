@@ -166,6 +166,9 @@ a.sidebar-item,
 .vy-list-leave-active {
   position: relative;
 }
+.vy-list-move {
+  transition: transform var(--vy-dur-3) var(--vy-ease-out);
+}
 
 /* ---- スケルトン ---- */
 .vy-skeleton {

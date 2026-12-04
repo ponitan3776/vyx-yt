@@ -211,7 +211,7 @@ p {
   user-select: none;
   padding: 2px 6px;
   border-radius: 4px;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
   margin-top: 4px;
 }
 
@@ -473,7 +473,7 @@ p {
   font-size: 1.1em;
   cursor: pointer;
   margin-top: 12px;
-  transition: background 0.2s, color 0.2s;
+  transition: background var(--vy-dur-2, 200ms), color var(--vy-dur-2, 200ms);
 }
 .reload-btn:hover {
   background: var(--text-secondary-hover);

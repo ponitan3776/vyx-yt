@@ -171,7 +171,7 @@
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
   width: 60%;
 }
 .reload-button:hover {

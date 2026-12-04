@@ -188,6 +188,7 @@
     top: 68px;
     align-self: flex-start;
     max-height: calc(100vh - 88px);
+    max-height: calc(100dvh - 88px);
     padding: 16px;
     overflow: hidden auto; /* 横スクロールは出さない */
     border: 1px solid var(--border-color);

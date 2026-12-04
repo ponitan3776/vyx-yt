@@ -1,5 +1,6 @@
 .channel-page {
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--text-primary);
   background: var(--bg-primary);
 }
@@ -362,6 +363,10 @@
   transform: translate(-50%, -50%);
 }
 
+.feature-play .vy-icon { margin-left: 3px; }
+.live-dot { color: #f03; animation: vy-live-pulse 1.6s ease-in-out infinite; }
+@keyframes vy-live-pulse { 50% { opacity: 0.35; } }
+
 .feature-duration {
   position: absolute;
   right: 12px;
@@ -531,6 +536,9 @@
 
 .section-link,
 .subsection-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex: 0 0 auto;
   color: var(--text-primary);
   font-size: 0.8rem;
@@ -773,7 +781,10 @@ code {
 }
 
 .wide-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   margin-top: 22px;
   padding: 13px;
   border-radius: 10px;

@@ -125,17 +125,6 @@
   html body .vy-host .player-settings-menu {
     bottom: 96px;
   }
-  html body .vy-host .center-skip {
-    width: 60px;
-    height: 60px;
-    margin-top: -30px;
-  }
-  html body .vy-host .skip-back {
-    left: calc(50% - 124px);
-  }
-  html body .vy-host .skip-forward {
-    left: calc(50% + 64px);
-  }
   html body .vy-host .center-play {
     width: 84px;
     height: 84px;

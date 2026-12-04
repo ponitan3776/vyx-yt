@@ -20,7 +20,7 @@
   pointer-events: none;
   opacity: 1;
   visibility: visible;
-  transition: opacity 200ms ease, visibility 0s;
+  transition: opacity var(--vy-dur-2, 200ms) ease, visibility 0s;
 }
 .player-chrome::before {
   content: '';
@@ -47,13 +47,14 @@
   height: 44px;
   padding: 10px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 50%;
   background: transparent;
   color: #fff;
   cursor: pointer;
   opacity: .9;
-  transition: opacity 120ms, background 120ms;
+  transition: opacity var(--vy-dur-1, 120ms), background var(--vy-dur-1, 120ms), scale var(--vy-dur-1, 120ms) var(--vy-ease-out, ease-out);
 }
+.control-button:not(:disabled):active { scale: .88; background: rgb(255 255 255 / 18%); }
 .control-button svg { width: 24px; height: 24px; flex-shrink: 0; fill: currentColor; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 40%)); }
 .control-button:hover { opacity: 1; background: rgb(255 255 255 / 10%); }
 .control-button:disabled { opacity: .3; cursor: default; }
@@ -92,28 +93,38 @@
   display: block;
   appearance: none;
   width: 56px;
-  height: 3px;
+  height: 24px;
   margin: 0 4px;
   border: 0;
-  border-radius: 0;
   padding: 0;
-  background: linear-gradient(to right, #fff var(--volume), rgb(255 255 255 / 30%) var(--volume));
+  background: transparent;
   cursor: pointer;
 }
-.volume-slider::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
-.volume-slider::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
-.player-timeline { position: relative; height: 20px; cursor: pointer; touch-action: none; }
-.timeline-track { position: absolute; top: 9px; left: 0; right: 0; height: 3px; background: rgb(255 255 255 / 25%); transition: height 100ms, top 100ms; }
-.player-timeline:hover .timeline-track, .player-timeline:focus-within .timeline-track, .player-timeline.scrubbing .timeline-track { height: 5px; top: 8px; }
-.timeline-buffered, .timeline-played { position: absolute; top: 0; bottom: 0; }
-.timeline-buffered { background: rgb(255 255 255 / 42%); }
-.timeline-played { left: 0; background: var(--vy-brand, #f03); }
-.timeline-thumb { position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%; background: var(--vy-brand, #f03); transform: translate(-50%, -50%) scale(0); transition: transform 100ms; }
-.player-timeline:hover .timeline-thumb, .player-timeline:focus-within .timeline-thumb, .player-timeline.scrubbing .timeline-thumb { transform: translate(-50%, -50%) scale(1); }
+.volume-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--volume), rgb(255 255 255 / 30%) var(--volume)); }
+.volume-slider::-moz-range-track { height: 4px; border-radius: 2px; background: rgb(255 255 255 / 30%); }
+.volume-slider::-moz-range-progress { height: 4px; border-radius: 2px; background: #fff; }
+.volume-slider::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; }
+.volume-slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.player-timeline { position: relative; height: 24px; cursor: pointer; touch-action: none; }
+.timeline-track { position: absolute; top: 10px; left: 0; right: 0; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 25%); transition: height var(--vy-dur-2, 160ms) var(--vy-ease-out, ease-out), top var(--vy-dur-2, 160ms) var(--vy-ease-out, ease-out); }
+.player-timeline:hover .timeline-track, .player-timeline:focus-within .timeline-track { height: 6px; top: 9px; }
+.player-timeline.scrubbing .timeline-track { height: 8px; top: 8px; }
+.timeline-buffered, .timeline-played { position: absolute; top: 0; bottom: 0; border-radius: inherit; }
+.timeline-buffered { background: rgb(255 255 255 / 42%); transition: width 300ms linear; }
+/* 再生位置は約0.25秒ごとにしか更新されないため、同じ長さの線形移動でつなぎ、連続した動きに見せる */
+.timeline-played { left: 0; background: var(--vy-brand, #f03); transition: width 260ms linear; }
+.timeline-thumb { position: absolute; top: 50%; width: 14px; height: 14px; margin-left: 0; border-radius: 50%; background: var(--vy-brand, #f03); box-shadow: 0 0 0 0 color-mix(in srgb, var(--vy-brand, #f03) 30%, transparent); transform: translate(-50%, -50%) scale(0); transition: transform var(--vy-dur-2, 160ms) var(--vy-ease-out, ease-out), box-shadow var(--vy-dur-2, 160ms) var(--vy-ease-out, ease-out), left 260ms linear; }
+.player-timeline:hover .timeline-thumb, .player-timeline:focus-within .timeline-thumb { transform: translate(-50%, -50%) scale(1); }
+.player-timeline.scrubbing .timeline-thumb { transform: translate(-50%, -50%) scale(1.25); box-shadow: 0 0 0 6px color-mix(in srgb, var(--vy-brand, #f03) 30%, transparent); }
+/* ドラッグ中は指に遅れずに追従させる */
+.player-timeline.scrubbing .timeline-played, .player-timeline.scrubbing .timeline-thumb { transition-property: transform, box-shadow; }
 .timeline-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; touch-action: none; }
-.timeline-preview { position: absolute; bottom: 30px; transform: translateX(-50%); padding: 5px 9px; background: rgb(20 20 20 / 92%); border-radius: 4px; color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+/* キーボード操作時は、見えない入力欄の代わりにバー自体へフォーカス表示を出す */
+.player-timeline:has(.timeline-input:focus-visible) .timeline-track { outline: 2px solid #fff; outline-offset: 3px; }
+.timeline-preview { position: absolute; bottom: 30px; translate: -50% 0; transform-origin: 50% 100%; padding: 5px 9px; background: rgb(20 20 20 / 92%); border-radius: 6px; color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; animation: timeline-preview-in var(--vy-dur-1, 120ms) var(--vy-ease-out, ease-out) both; }
+@keyframes timeline-preview-in { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
 .timeline-disabled { cursor: default; opacity: .35; }
-.settings-button svg { transition: transform 250ms ease; }
+.settings-button svg { transition: transform var(--vy-dur-3, 320ms) var(--vy-ease-out, ease-out); }
 .settings-button.active svg { transform: rotate(45deg); }
 .captions-button.active::before { content: ''; position: absolute; bottom: 5px; left: 12px; right: 12px; height: 3px; border-radius: 2px; background: var(--vy-brand, #f03); }
 .player-settings-menu {
@@ -151,8 +162,8 @@
 .player-settings-content :deep(button:hover) { background: rgb(255 255 255 / 8%); }
 .player-settings-content :deep(:focus-visible) { outline: 2px solid #fff; outline-offset: -2px; }
 .player-status { position: absolute; left: 12px; right: 12px; bottom: 80px; padding: 8px 12px; background: rgb(0 0 0 / 85%); border-radius: 4px; text-align: center; }
-.player-menu-enter-active, .player-menu-leave-active { transform-origin: bottom right; transition: opacity 160ms, transform 160ms cubic-bezier(.2, .8, .2, 1); }
-.player-menu-enter-from, .player-menu-leave-to { opacity: 0; transform: translateY(8px) scale(.96); }
+.player-menu-enter-active, .player-menu-leave-active { transform-origin: bottom right; transition: opacity var(--vy-dur-2, 200ms), transform var(--vy-dur-2, 200ms) var(--vy-ease-out, ease-out); }
+.player-menu-enter-from, .player-menu-leave-to { opacity: 0; transform: translateY(8px) scale(.94); }
 .center-play, .player-feedback {
   position: absolute;
   top: 50%;
@@ -169,28 +180,21 @@
   background: rgb(0 0 0 / 60%);
   color: #fff;
 }
-.center-play { cursor: pointer; transition: background 150ms, transform 150ms; }
-.player-center-enter-active, .player-center-leave-active { transition: opacity 200ms ease; }
-.player-center-enter-from, .player-center-leave-to { opacity: 0; }
+.center-play { cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background var(--vy-dur-2, 150ms), transform var(--vy-dur-2, 150ms) var(--vy-ease-out, ease-out), scale var(--vy-dur-1, 120ms) var(--vy-ease-out, ease-out); }
+.center-play:active { scale: .92; }
+.player-center-enter-active, .player-center-leave-active { transition: opacity var(--vy-dur-2, 200ms) ease, scale var(--vy-dur-2, 200ms) var(--vy-ease-out, ease-out); }
+.player-center-enter-from, .player-center-leave-to { opacity: 0; scale: .85; }
 .center-play:hover { background: rgb(0 0 0 / 80%); transform: scale(1.05); }
 .center-play svg, .player-feedback svg { width: 38px; height: 38px; fill: currentColor; }
-.player-feedback { pointer-events: none; font-size: 18px; animation: playback-pop 550ms ease-out both; }
+.player-feedback { pointer-events: none; font-size: 18px; animation: playback-pop 550ms var(--vy-ease-out, ease-out) both; }
 .player-feedback-leave-active { transition: opacity 80ms; }
 .player-feedback-leave-to { opacity: 0; }
 .player-buffering { position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; box-sizing: border-box; margin: -22px; border: 3px solid rgb(255 255 255 / 20%); border-top-color: #fff; border-radius: 50%; pointer-events: none; animation: player-spin 800ms linear infinite; }
 .audio-backdrop { position: absolute; inset: 0; z-index: -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: radial-gradient(ellipse at 50% 40%, #252936, #08090c 75%); font-size: 14px; color: #bbb; pointer-events: none; }
-.audio-disc { display: grid; place-items: center; width: 90px; height: 90px; border: 1px solid #454956; border-radius: 50%; background: #171a24; font-size: 42px; }
+.audio-disc { display: grid; place-items: center; width: 90px; height: 90px; border: 1px solid #454956; border-radius: 50%; background: #171a24; color: #cfd3e0; }
 @keyframes playback-pop { 0% { opacity: .9; transform: scale(.7); } 35% { opacity: .9; } 100% { opacity: 0; transform: scale(1.2); } }
 @keyframes player-spin { to { transform: rotate(360deg); } }
-/* 10秒スキップ: ツールバーのボタン・中央ボタン・連続スキップ表示 */
-.skip-button { position: relative; }
-.skip-num { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -38%); font-size: 8px; font-weight: 700; line-height: 1; pointer-events: none; }
-.center-skip { position: absolute; top: 50%; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-top: -26px; border: 0; border-radius: 50%; background: rgb(0 0 0 / 45%); color: #fff; cursor: pointer; transition: background 150ms, scale 120ms; }
-.center-skip:active { scale: .92; }
-.center-skip svg { width: 28px; height: 28px; fill: currentColor; }
-.center-skip .skip-num { font-size: 9px; }
-.skip-back { left: calc(50% - 108px); }
-.skip-forward { left: calc(50% + 56px); }
+/* 10秒スキップはダブルタップのみ（ボタンなし）。連続スキップの秒数表示 */
 .skip-hint { position: absolute; top: 0; bottom: 0; width: 34%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgb(255 255 255 / 14%); color: #fff; font-size: 14px; font-weight: 600; pointer-events: none; }
 .skip-hint svg { width: 36px; height: 36px; fill: currentColor; }
 .skip-left { left: 0; border-radius: 0 60% 60% 0 / 0 50% 50% 0; }
@@ -204,10 +208,6 @@
   .player-toolbar { height: 44px; gap: 0; }
   .control-button { width: 36px; flex-basis: 36px; padding: 7px; }
   .player-time { margin-left: 2px; font-size: 11px; }
-  .skip-button { display: none; }
-  .center-skip { width: 46px; height: 46px; margin-top: -23px; }
-  .skip-back { left: calc(50% - 98px); }
-  .skip-forward { left: calc(50% + 52px); }
   .time-separator { margin: 0 1px; }
   .volume-slider-wrap { display: none; }
   .center-play { width: 60px; height: 60px; margin: -30px; }
@@ -218,7 +218,7 @@
   .pip-control { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation-duration: 1ms !important; }
+  *, *::before, *::after { transition-property: opacity, background-color, color, border-color, visibility !important; animation-duration: 1ms !important; }
   .player-buffering { animation-duration: 1600ms !important; }
 }
 
@@ -226,13 +226,6 @@
 .player-unmute svg { width: 22px; height: 22px; fill: currentColor; }
 .player-unmute:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-/* 全画面中は小さい画面でも10秒ボタンを表示 */
-@media (max-width: 540px) {
-  :fullscreen .skip-button { display: flex; }
-}
-@media (max-width: 540px) {
-  :-webkit-full-screen .skip-button { display: flex; }
-}
 
 /* 音量スライダー: 操作中につまみを強調 */
 .volume-slider::-webkit-slider-thumb { transition: scale 120ms ease-out; }
@@ -242,10 +235,10 @@
 
 /* タッチ端末: 太く・押しやすく、指に隠れない位置に時刻を表示 */
 @media (pointer: coarse) {
-  .player-timeline { height: 32px; }
-  .timeline-track { top: 14px; height: 4px; }
-  .player-timeline.scrubbing .timeline-track { top: 12px; height: 8px; }
-  .timeline-thumb { width: 16px; height: 16px; transform: translate(-50%, -50%) scale(1); transition: transform 120ms ease-out; }
+  .player-timeline { height: 40px; }
+  .timeline-track { top: 18px; height: 4px; }
+  .player-timeline.scrubbing .timeline-track { top: 15px; height: 10px; }
+  .timeline-thumb { width: 16px; height: 16px; transform: translate(-50%, -50%) scale(1); }
   .player-timeline.scrubbing .timeline-thumb { transform: translate(-50%, -50%) scale(1.5); }
-  .timeline-preview { bottom: 64px; padding: 6px 12px; border-radius: 8px; background: rgb(20 20 20 / 95%); font-size: 16px; font-weight: 600; }
+  .timeline-preview { bottom: 70px; padding: 6px 12px; border-radius: 10px; background: rgb(20 20 20 / 95%); font-size: 16px; font-weight: 600; }
 }
