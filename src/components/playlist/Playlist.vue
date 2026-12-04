@@ -300,7 +300,7 @@ function onImageError(event, id) {
 <style scoped>
 .playlist-item.active {
   background-color: var(--hover-bg);
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
 }
 
 .playlist-section {

@@ -1,82 +1,179 @@
 <template>
-  <div class="playlist-modal-backdrop" @click.self="close">
-    <div class="playlist-modal">
-      <h3>プレイリストに追加</h3>
-
-      <div class="existing-list">
-        <p v-if="playlists.length===0">既存のプレイリストがありません。新規作成してください。</p>
-        <ul>
-          <li v-for="pl in playlists" :key="pl.id">
-            <button class="pl-item" @click="addToPlaylist(pl.id)">
-              <img v-if="pl.thumbnail" :src="thumbSrc(pl.thumbnail, 120)" class="pl-thumb" />
-              <span style="color: var(--normal-text);" class="pl-name">{{ pl.name }}</span>
-              <span style="color: var(--normal-text);" class="pl-count">({{ pl.items?.length || 0 }})</span>
-            </button>
-          </li>
-        </ul>
-      </div>
-
-      <div class="create-new">
-        <h4>新規作成</h4>
-        <input v-model="newName" placeholder="プレイリスト名" />
-        <button @click="createAndAdd" :disabled="!newName">作成して追加</button>
-      </div>
-
-      <button class="close-btn" @click="close">閉じる</button>
+  <ModalShell ref="shell" title="プレイリストに追加" @close="$emit('close')">
+    <div class="existing-list">
+      <ListSkeleton v-if="loading" variant="row" :count="3" />
+      <p v-else-if="playlists.length === 0" class="pl-empty">
+        まだプレイリストがありません。下で新しく作成できます。
+      </p>
+      <ul v-else>
+        <li v-for="pl in playlists" :key="pl.id">
+          <button type="button" class="pl-item" :disabled="busy" @click="addToPlaylist(pl.id)">
+            <img v-if="pl.thumbnail" :src="thumbSrc(pl.thumbnail, 120)" class="pl-thumb" alt="" loading="lazy" />
+            <span v-else class="pl-thumb pl-thumb-empty" aria-hidden="true"><AppIcon name="list-video" :size="22" /></span>
+            <span class="pl-name">{{ pl.name }}</span>
+            <span class="pl-count">{{ pl.items?.length || 0 }}本</span>
+          </button>
+        </li>
+      </ul>
     </div>
-  </div>
+
+    <form class="create-new" @submit.prevent="createAndAdd">
+      <label class="create-label" for="vy-pl-new-name">新しいプレイリスト</label>
+      <div class="create-row">
+        <input
+          id="vy-pl-new-name"
+          v-model="newName"
+          type="text"
+          placeholder="プレイリスト名"
+          autocomplete="off"
+          enterkeyhint="done"
+        />
+        <button type="submit" class="create-btn" :disabled="!trimmedName || busy">
+          <AppIcon name="plus" :size="18" />作成して追加
+        </button>
+      </div>
+    </form>
+
+    <p v-if="error" class="pl-error" role="alert">
+      <AppIcon name="alert-circle" :size="16" />{{ error }}
+    </p>
+  </ModalShell>
 </template>
 
 <script setup>
 import { thumbSrc } from "@/utils/imageQuality.js";
-import { ref, onMounted } from 'vue';
-import { getPlaylists, createPlaylist, addVideoToPlaylist } from '@/services/storage/playlistManager.js';
-import { toRaw } from 'vue';
+import { computed, ref, onMounted } from "vue";
+import ModalShell from "@/components/common/ModalShell.vue";
+import AppIcon from "@/components/common/AppIcon.vue";
+import ListSkeleton from "@/components/common/ListSkeleton.vue";
+import { getPlaylists, createPlaylist, addVideoToPlaylist } from "@/services/storage/playlistManager.js";
 
 const props = defineProps({ video: { type: Object, required: true } });
-const emit = defineEmits(['close','added']);
+const emit = defineEmits(["close", "added"]);
 
+const shell = ref(null);
 const playlists = ref([]);
-const newName = ref('');
+const newName = ref("");
+const loading = ref(true);
+const busy = ref(false);
+const error = ref("");
+const trimmedName = computed(() => newName.value.trim());
 
 async function load() {
-  playlists.value = await getPlaylists();
+  try {
+    playlists.value = await getPlaylists();
+  } catch (e) {
+    console.error(e);
+    error.value = "プレイリストを読み込めませんでした。";
+  } finally {
+    loading.value = false;
+  }
 }
 
 onMounted(load);
 
 async function addToPlaylist(id) {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = "";
   try {
     await addVideoToPlaylist(id, props.video);
-    emit('added', { playlistId: id });
+    emit("added", { playlistId: id });
     close();
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+    error.value = "追加できませんでした。もう一度お試しください。";
+  } finally {
+    busy.value = false;
+  }
 }
 
 async function createAndAdd() {
+  if (busy.value || !trimmedName.value) return;
+  busy.value = true;
+  error.value = "";
   try {
-    const pl = await createPlaylist(newName.value, props.video.thumbnail);
+    const pl = await createPlaylist(trimmedName.value, props.video.thumbnail);
     await addVideoToPlaylist(pl.id, props.video);
-    emit('added', { playlistId: pl.id });
+    emit("added", { playlistId: pl.id });
     close();
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+    error.value = "作成できませんでした。もう一度お試しください。";
+  } finally {
+    busy.value = false;
+  }
 }
 
-function close() { emit('close'); }
+// 退場アニメーションを経て閉じる（シェルが無ければ即時）
+function close() {
+  if (shell.value?.requestClose) shell.value.requestClose();
+  else emit("close");
+}
 </script>
 
 <style scoped>
-.playlist-modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:2000}
-.playlist-modal{background:var(--bg-primary);color:var(--text-primary);padding:20px;border-radius:8px;width:420px;max-width:90%;box-shadow:0 8px 24px rgba(0,0,0,0.2)}
-.playlist-modal h3{margin:0 0 12px 0}
-.existing-list ul{list-style:none;padding:0;margin:0 0 12px 0;max-height:220px;overflow:auto}
-.pl-item{display:flex;align-items:center;gap:12px;padding:8px;width:100%;border-radius:6px;border:1px solid transparent;background:transparent;cursor:pointer}
-.pl-item:hover{background:var(--bg-secondary);border-color:var(--border-color)}
-.pl-thumb{width:72px;height:56px;object-fit:cover;border-radius:6px;flex-shrink:0}
-.pl-name{font-weight:600}
-.pl-count{color:var(--text-secondary);margin-left:auto}
-.create-new{margin-top:8px;display:flex;gap:8px;align-items:center}
-.create-new input{flex:1;padding:8px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-primary);color:var(--text-primary)}
-.create-new button{padding:8px 12px;border-radius:6px;border:none;background:var(--accent-color);color:var(--on-accent);cursor:pointer}
-.close-btn{margin-top:12px;padding:8px 12px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);cursor:pointer}
+.existing-list ul { list-style: none; margin: 0; padding: 0; }
+.existing-list { max-height: 260px; margin: 0 calc(var(--vy-space-2) * -1); overflow-y: auto; overscroll-behavior: contain; }
+.pl-empty { margin: 0; padding: var(--vy-space-4) var(--vy-space-2); color: var(--text-secondary); font-size: 0.92rem; line-height: 1.7; }
+.pl-item {
+  display: flex;
+  align-items: center;
+  gap: var(--vy-space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--vy-space-2);
+  border: 0;
+  border-radius: var(--vy-radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .pl-item:hover { background: var(--bg-secondary); }
+}
+.pl-item:active { background: var(--hover-bg); }
+.pl-thumb { flex: none; width: 72px; height: 44px; border-radius: var(--vy-radius-sm); object-fit: cover; }
+.pl-thumb-empty { display: grid; place-items: center; background: var(--bg-secondary); color: var(--text-secondary); }
+.pl-name { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pl-count { margin-left: auto; flex: none; color: var(--text-secondary); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.create-new { margin-top: var(--vy-space-4); padding-top: var(--vy-space-4); border-top: 1px solid var(--border-color); }
+.create-label { display: block; margin-bottom: var(--vy-space-2); color: var(--text-secondary); font-size: 0.85rem; font-weight: 600; }
+.create-row { display: flex; gap: var(--vy-space-2); }
+.create-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--vy-space-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--vy-radius-pill);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px; /* iOS の入力ズームを防ぐ */
+}
+.create-row input:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+.create-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--vy-space-4);
+  border: 0;
+  border-radius: var(--vy-radius-pill);
+  background: var(--accent-color);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pl-error { display: flex; align-items: center; gap: 6px; margin: var(--vy-space-3) 0 0; color: var(--danger-weak); font-size: 0.88rem; }
+@media (max-width: 420px) {
+  .create-row { flex-direction: column; }
+  .create-btn { justify-content: center; }
+}
 </style>
