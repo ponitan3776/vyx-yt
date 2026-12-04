@@ -54,7 +54,7 @@
           </button>
 
           <div class="comment-meta">
-            <span class="comment-likes">👍 {{ c.likes }}</span>
+            <span class="comment-likes"><AppIcon name="thumbs-up" :size="14" /> {{ c.likes }}</span>
           </div>
 
           <button
@@ -104,7 +104,7 @@
                 >
                   {{ reply.isExpanded ? "閉じる" : "もっと見る" }}
                 </button>
-                <div class="comment-meta">👍 {{ reply.likes }}</div>
+                <div class="comment-meta"><AppIcon name="thumbs-up" :size="14" /> {{ reply.likes }}</div>
               </div>
             </li>
           </ul>
@@ -136,13 +136,14 @@
     </div>
 
     <p v-if="!loading && !error && comments.length === 0" style="color: var(--text-primary);">コメントが見つかりません。ライブ配信の場合は取得できません</p>
-    <p v-if="error" class="error-msg" style="color: var(--accent-weak);">⚠️ {{ error }}<br />
+    <p v-if="error" class="error-msg" style="color: var(--accent-weak);"><AppIcon name="alert" :size="16" /> {{ error }}<br />
       <button @click="fetchComments" class="retry-btn" type="button">再取得</button>
     </p>
   </section>
 </template>
 
 <script>
+import AppIcon from "@/components/common/AppIcon.vue";
 import {
   comments as fetchCommentsApi,
   commentReplies as fetchCommentReplies,
@@ -151,6 +152,7 @@ import { normalizeComment } from "@/services/api/siatubeAdapters.js";
 
 export default {
   name: "Comment",
+  components: { AppIcon },
   props: {
     videoId: {
       type: String,
@@ -566,7 +568,7 @@ export default {
   margin-top: 4px;
   padding: 0;
   user-select: none;
-  transition: color 0.2s ease;
+  transition: color var(--vy-dur-2, 200ms) ease;
 }
 
 .read-more-btn:hover {
@@ -584,8 +586,12 @@ export default {
 }
 
 .comment-likes{
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-top: 6px;
 }
+.comment-meta .vy-icon { flex: none; }
 
 .comment-date,
 .comment-likes {

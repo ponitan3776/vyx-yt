@@ -179,7 +179,7 @@ body {
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--vy-dur-2, 200ms) ease, box-shadow var(--vy-dur-2, 200ms) ease;
   max-width: 450px;
   border: 1px solid var(--border-color);
 }
@@ -258,7 +258,7 @@ body {
 .channel-info a {
   color: var(--text-primary);
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color var(--vy-dur-2, 200ms) ease;
 }
 
 .info h3 a:hover,

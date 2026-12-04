@@ -131,7 +131,7 @@ export default {
   user-select: none;
   padding: 2px 6px;
   border-radius: 4px;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
   margin-top: 4px;
 }
 </style>
