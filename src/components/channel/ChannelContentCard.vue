@@ -68,7 +68,7 @@
         :to="`/watch?v=${item.attachment.videoId}`"
         class="attachment-video"
       >
-        <div class="attachment-play" aria-hidden="true">▶</div>
+        <div class="attachment-play" aria-hidden="true"><AppIcon name="play" :size="18" filled /></div>
         <div>
           <span class="attachment-label">添付動画</span>
           <strong>{{ item.attachment.title || "動画を再生" }}</strong>
@@ -86,8 +86,8 @@
 
       <footer class="post-footer">
         <div class="post-stats">
-          <span v-if="item.voteCount">♡ {{ item.voteCount }}</span>
-          <span v-if="item.commentCount">○ {{ item.commentCount }}</span>
+          <span v-if="item.voteCount"><AppIcon name="heart" :size="15" />{{ item.voteCount }}</span>
+          <span v-if="item.commentCount"><AppIcon name="message-circle" :size="15" />{{ item.commentCount }}</span>
         </div>
         <a
           v-if="item.url"
@@ -95,7 +95,7 @@
           target="_blank"
           rel="noopener noreferrer"
           class="external-link"
-        >YouTubeで見る ↗</a>
+        >YouTubeで見る<AppIcon name="external-link" :size="14" /></a>
       </footer>
     </template>
 
@@ -111,7 +111,7 @@
             @error="handleThumbnailError"
           />
           <div v-else class="thumbnail-placeholder" aria-hidden="true">
-            <span>{{ isPlaylist ? "▤" : isShort ? "▶" : "▷" }}</span>
+            <AppIcon :name="isPlaylist ? 'list-video' : isShort ? 'smartphone' : 'video'" :size="32" :stroke-width="1.5" />
           </div>
           <div class="thumbnail-shade"></div>
           <span v-if="statusLabel" class="status-badge" :class="statusClass">
@@ -119,7 +119,7 @@
           </span>
           <span v-if="item.duration" class="duration">{{ item.duration }}</span>
           <span v-if="isPlaylist && item.videoCount" class="playlist-count">
-            ▤ {{ item.videoCount }}
+            <AppIcon name="list-video" :size="13" />{{ item.videoCount }}
           </span>
         </div>
       </component>
@@ -170,6 +170,7 @@
 import { thumbSrc, iconSrc } from "@/utils/imageQuality.js";
 import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
+import AppIcon from "@/components/common/AppIcon.vue";
 import { resolveThumbnailSource } from "@/services/network/thumbnailSource.js";
 
 const props = defineProps({
@@ -698,6 +699,14 @@ watch(
   display: flex;
   gap: 14px;
   color: var(--text-secondary);
+}
+
+.post-stats span,
+.external-link,
+.playlist-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .external-link {

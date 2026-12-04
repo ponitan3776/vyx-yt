@@ -82,7 +82,7 @@ export default {
 .channel-name a {
   color: var(--text-primary);
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color var(--vy-dur-2, 200ms) ease;
 }
 
 .channel-name a:hover {
