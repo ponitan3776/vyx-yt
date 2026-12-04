@@ -337,7 +337,7 @@ body.settings-modal-open .sidebar {
   padding: 12px 24px;
   color: var(--text-primary);
   text-decoration: none;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
   border-left: 3px solid transparent;
 }
 

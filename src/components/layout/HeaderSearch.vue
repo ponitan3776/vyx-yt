@@ -58,6 +58,12 @@
         class="search-input"
         aria-label="動画を検索"
         enterkeyhint="search"
+        inputmode="search"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="vy-search-suggestions"
+        :aria-expanded="suggestions.length > 0 ? 'true' : 'false'"
+        :aria-activedescendant="suggestions.length && selectedIndex >= 0 ? `vy-suggestion-${selectedIndex}` : undefined"
       />
       <button
         v-if="query"
@@ -66,21 +72,22 @@
         @click="clearQuery"
         aria-label="入力をクリア"
       >
-        ×
+        <AppIcon name="x" :size="18" />
       </button>
 
       <button type="submit" class="search-button" aria-label="検索">
         <img
           :src="isDarkMode ? searchIconBlack : searchiconIcon"
-          alt="🔍"
+          alt=""
           style="width: 20px; height: 20px"
         />
       </button>
 
-      <ul v-if="suggestions.length" class="suggestions-list" role="listbox">
+      <ul v-if="suggestions.length" id="vy-search-suggestions" class="suggestions-list" role="listbox" aria-label="検索候補">
         <li
           v-for="(item, index) in suggestions"
           :key="index"
+          :id="`vy-suggestion-${index}`"
           :class="{ selected: index === selectedIndex }"
           @mousedown.prevent="onSuggestionClick(index)"
           role="option"
@@ -108,7 +115,7 @@
               :aria-label="`${item}を履歴から削除`"
               @mousedown.prevent.stop="onHistoryRemove(item)"
             >
-              ✕
+              <AppIcon name="x" :size="16" />
             </button>
           </li>
           <li class="history-clear" @mousedown.prevent="onHistoryClear">
@@ -125,6 +132,7 @@ import searchiconIcon from "@/assets/icons/search-icon.txt?raw";
 import searchIconBlack from "@/assets/icons/search-icon-black.txt?raw";
 
 import { ref, onMounted, onBeforeUnmount, watch } from "vue";
+import AppIcon from "@/components/common/AppIcon.vue";
 import {
   fetchSearchSuggestions,
   moveSelectionIndex,
@@ -359,7 +367,7 @@ const toggleSidebar = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
   margin-right: 8px;
   flex-shrink: 0;
 }
@@ -385,7 +393,7 @@ const toggleSidebar = () => {
   justify-content: center;
   line-height: 1;
   user-select: none;
-  transition: color 0.2s ease;
+  transition: color var(--vy-dur-2, 200ms) ease;
 }
 
 .clear-button:hover {
@@ -588,6 +596,8 @@ const toggleSidebar = () => {
   white-space: nowrap;
 }
 .history-remove {
+  display: grid;
+  place-items: center;
   flex: 0 0 auto;
   width: 36px;
   height: 36px;
