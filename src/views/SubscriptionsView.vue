@@ -4,33 +4,56 @@
 
     <div class="subs-topbar">
       <div
-        style="outline: 0px"
         class="subs-item special"
         :class="{ active: active === 'new' }"
+        role="button"
+        tabindex="0"
+        :aria-pressed="active === 'new'"
         @click="selectNewest"
+        @keydown.enter.prevent="selectNewest"
+        @keydown.space.prevent="selectNewest"
       >
         <div class="name special-label">新しい順</div>
       </div>
 
-      <div
-        v-for="s in subscriptions"
-        :key="s.id"
-        class="subs-item"
-        :class="{ active: active === s.id }"
-        @click="selectChannel(s)"
-        @contextmenu.prevent="remove(s.id)"
-        title="右クリックで登録解除"
-      >
-        <img v-if="s.icon" :src="iconSrc(s.icon, 72)" class="round-icon" />
-        <div v-else class="round-icon fallback"></div>
-        <div class="name">{{ s.name }}</div>
+      <div v-for="s in subscriptions" :key="s.id" class="subs-cell">
+        <div
+          class="subs-item"
+          :class="{ active: active === s.id }"
+          role="button"
+          tabindex="0"
+          :aria-pressed="active === s.id"
+          title="右クリックでも登録を解除できます"
+          @click="selectChannel(s)"
+          @keydown.enter.prevent="selectChannel(s)"
+          @keydown.space.prevent="selectChannel(s)"
+          @contextmenu.prevent="remove(s.id)"
+        >
+          <img v-if="s.icon" :src="iconSrc(s.icon, 72)" class="round-icon" alt="" />
+          <div v-else class="round-icon fallback"></div>
+          <div class="name">{{ s.name }}</div>
+        </div>
+        <button
+          v-if="active === s.id"
+          type="button"
+          class="subs-remove"
+          :aria-label="`${s.name}の登録を解除`"
+          @click="remove(s.id)"
+        >
+          <AppIcon name="x" :size="14" :stroke-width="2.5" />
+        </button>
       </div>
     </div>
 
     <div class="subs-content">
       <ChannelView v-if="selectedChannelId" :channel-id="selectedChannelId" />
       <Playlist v-else-if="selectedPlaylistId" :playlist-id="selectedPlaylistId" />
-      <div v-else class="empty">登録がありません。動画の視聴ページで「登録」ボタンを押すとここに表示されます。</div>
+      <EmptyState
+        v-else
+        icon="user"
+        title="登録チャンネルはまだありません"
+        description="動画の視聴ページやチャンネルページで登録すると、ここに表示されます。"
+      />
     </div>
   </div>
 </template>
@@ -41,6 +64,10 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import Playlist from '@/components/playlist/Playlist.vue';
 import ChannelView from '@/views/ChannelView.vue';
 import subscriptionManager from '@/services/storage/subscriptionManager.js';
+import AppIcon from "@/components/common/AppIcon.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
+import { askConfirm } from "@/utils/confirm.js";
+import { showToast } from "@/utils/toast.js";
 
 const subscriptions = ref([]);
 const selectedPlaylistId = ref('');
@@ -77,10 +104,17 @@ function selectChannel(s) {
   active.value = s.id;
 }
 
-function remove(id) {
-  if (!confirm('このチャンネル登録を解除しますか？')) return;
+async function remove(id) {
+  const ok = await askConfirm({
+    title: "チャンネル登録を解除",
+    message: "このチャンネルの登録を解除しますか？",
+    confirmLabel: "解除",
+    danger: true,
+  });
+  if (!ok) return;
   subscriptionManager.removeSubscription(id);
   load();
+  showToast("登録を解除しました");
   if (active.value === id) {
     selectedPlaylistId.value = '';
     selectedChannelId.value = '';
@@ -113,6 +147,40 @@ onUnmounted(() => {
   padding-bottom: 3px;
   margin-bottom: 0px;
 }
+
+.subs-cell {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.subs-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  padding: 0;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  box-shadow: var(--vy-shadow-1);
+  cursor: pointer;
+  animation: subs-remove-in var(--vy-dur-2, 200ms) var(--vy-ease-out, ease-out) both;
+}
+/* 見た目は小さく、タップ領域は 44px 以上に広げる */
+.subs-remove::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+@media (hover: hover) {
+  .subs-remove:hover { background: var(--danger); border-color: var(--danger); color: var(--danger-text); }
+}
+@keyframes subs-remove-in { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
 
 .subs-item {
   display: flex;

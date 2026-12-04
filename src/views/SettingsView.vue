@@ -1,17 +1,25 @@
 <template>
   <div class="settings-wrapper" v-if="modalIsOpen">
     <div class="settings-modal-overlay" @click.self="closeSettings"></div>
-    <div class="settings-modal" @click.stop>
+    <div
+      ref="settingsModalEl"
+      class="settings-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="vy-settings-title"
+      tabindex="-1"
+      @click.stop
+    >
       <!-- ヘッダー -->
       <div class="settings-modal-header">
-        <h2>設定</h2>
+        <h2 id="vy-settings-title">設定</h2>
         <button
           type="button"
           class="close-button"
           @click="closeSettings"
           aria-label="設定を閉じる"
         >
-          ✕
+          <AppIcon name="x" :size="20" />
         </button>
       </div>
 
@@ -53,7 +61,6 @@
               type="button"
               class="proxy-creation-toggle"
               :aria-expanded="showProxyCreationGuide ? 'true' : 'false'"
-              :aria-controls="proxyCreationGuideId"
               @click="showProxyCreationGuide = true"
             >
               作り方を表示
@@ -76,7 +83,7 @@
             @click="handleRequestProxyJsonpToggle"
           >
             <span class="proxy-jsonp-indicator" aria-hidden="true">
-              {{ requestProxyJsonpEnabled ? "✓" : "" }}
+              <AppIcon v-if="requestProxyJsonpEnabled" name="check" :size="11" :stroke-width="3.5" />
             </span>
             <span>JSONPを有効にする</span>
           </button>
@@ -102,9 +109,9 @@
             tabindex="0"
             :aria-describedby="requestProxyStatusTooltipId"
           >
-            <span class="proxy-check-icon" aria-hidden="true">✔</span>
+            <span class="proxy-check-icon" aria-hidden="true"><AppIcon name="check" :size="13" :stroke-width="3" /></span>
             <strong>プロキシが有効です</strong>
-            <span class="proxy-check-info" aria-hidden="true">ⓘ</span>
+            <span class="proxy-check-info" aria-hidden="true"><AppIcon name="info" :size="16" /></span>
             <span
               :id="requestProxyStatusTooltipId"
               class="proxy-check-tooltip"
@@ -119,7 +126,7 @@
             role="status"
             aria-live="polite"
           >
-            <span class="proxy-check-icon" aria-hidden="true">!</span>
+            <span class="proxy-check-icon" aria-hidden="true"><AppIcon name="exclamation" :size="13" :stroke-width="3" /></span>
             <span>{{ requestProxyJsonpEnabled
               ? "JSONPプロキシを確認できませんでした"
               : "プロキシを確認できませんでした" }}</span>
@@ -286,29 +293,12 @@
       </div>
     </div>
 
-    <div
+    <ModalShell
       v-if="showProxyCreationGuide"
-      class="proxy-guide-overlay"
-      @click.self="showProxyCreationGuide = false"
+      title="プロキシの作り方"
+      size="xl"
+      @close="showProxyCreationGuide = false"
     >
-      <section
-        :id="proxyCreationGuideId"
-        class="proxy-guide-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="proxyCreationGuideTitleId"
-      >
-        <header class="proxy-guide-header">
-          <h2 :id="proxyCreationGuideTitleId">プロキシの作り方</h2>
-          <button
-            type="button"
-            class="close-button"
-            aria-label="プロキシの作り方を閉じる"
-            @click="showProxyCreationGuide = false"
-          >
-            ✕
-          </button>
-        </header>
         <div class="proxy-creation-guide">
           <p>
             <strong>通常版</strong>
@@ -334,18 +324,20 @@
             allow="autoplay"
           ></iframe>
         </div>
-      </section>
-    </div>
+    </ModalShell>
   </div>
 </template>
 
 <script setup>
 import VytubeDisplaySettings from "@/components/settings/VytubeDisplaySettings.vue";
+import AppIcon from "@/components/common/AppIcon.vue";
+import ModalShell from "@/components/common/ModalShell.vue";
 import {
   ref,
   onMounted,
   onBeforeUnmount,
   inject,
+  nextTick,
   watch,
   computed,
   useId,
@@ -389,8 +381,6 @@ const requestProxyInputId = `${settingsViewId}-request-proxy-url`;
 const requestProxyHelpId = `${settingsViewId}-request-proxy-help`;
 const requestProxyErrorId = `${settingsViewId}-request-proxy-error`;
 const requestProxyStatusTooltipId = `${settingsViewId}-request-proxy-status-tooltip`;
-const proxyCreationGuideId = `${settingsViewId}-proxy-creation-guide`;
-const proxyCreationGuideTitleId = `${settingsViewId}-proxy-creation-guide-title`;
 const requestProxySuccessDescription =
   "プロキシを経由して、正しくVYTUBEのサーバーに接続ができ有効なレスポンスが返って来ました来ました";
 
@@ -492,6 +482,28 @@ const requestProxyUrlError = computed(() => {
     return "";
   } catch {
     return "http:// または https:// で始まり、認証情報・クエリ・ハッシュを含まないURLを入力してください。この値はまだ適用されていません。";
+  }
+});
+
+// 設定を開いている間は Esc で閉じ、閉じたら開く前の操作位置へフォーカスを戻す
+const settingsModalEl = ref(null);
+let settingsPrevFocus = null;
+const onSettingsKeydown = (event) => {
+  if (event.key !== "Escape" || event.defaultPrevented) return;
+  event.preventDefault();
+  closeSettings();
+};
+watch(modalIsOpen, (open) => {
+  if (open) {
+    settingsPrevFocus = document.activeElement;
+    window.addEventListener("keydown", onSettingsKeydown);
+    nextTick(() => settingsModalEl.value?.focus({ preventScroll: true }));
+  } else {
+    window.removeEventListener("keydown", onSettingsKeydown);
+    try {
+      settingsPrevFocus?.focus?.({ preventScroll: true });
+    } catch {}
+    settingsPrevFocus = null;
   }
 });
 
@@ -797,6 +809,7 @@ const handleRequestProxyUrlCommit = (url) => {
 };
 
 onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onSettingsKeydown);
   resetRequestProxyCheck();
   if (typeof window !== "undefined") {
     window.removeEventListener(REQUEST_PROXY_HEALTH_EVENT, handleRequestProxyHealthEvent);
@@ -925,7 +938,7 @@ const clearLocalStorage = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
   border-radius: 4px;
 }
 
@@ -1025,7 +1038,7 @@ const clearLocalStorage = () => {
   font-size: 0.78rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease,
+  transition: background-color var(--vy-dur-2, 200ms) ease, border-color var(--vy-dur-2, 200ms) ease,
     color 0.2s ease;
 }
 
@@ -1143,17 +1156,6 @@ const clearLocalStorage = () => {
   font-size: 0;
 }
 
-.proxy-check-icon::after {
-  color: var(--on-accent);
-  font-size: 12px;
-  font-weight: 800;
-  content: "✓";
-}
-
-.proxy-check-status-error .proxy-check-icon::after {
-  content: "!";
-}
-
 .proxy-check-status-error .proxy-check-icon {
   background: var(--danger);
 }
@@ -1252,42 +1254,6 @@ const clearLocalStorage = () => {
   overflow-y: auto;
 }
 
-.proxy-guide-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: rgba(0, 0, 0, 0.62);
-}
-
-.proxy-guide-dialog {
-  display: flex;
-  flex-direction: column;
-  width: min(900px, 100%);
-  max-height: calc(100vh - 48px);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  color: var(--text-primary);
-  background: var(--bg-primary);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
-}
-
-.proxy-guide-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.proxy-guide-header h2 {
-  margin: 0;
-  font-size: 1.2rem;
-}
-
 .proxy-creation-guide p {
   display: grid;
   gap: 4px;
@@ -1309,19 +1275,6 @@ const clearLocalStorage = () => {
   background: var(--bg-secondary);
 }
 
-@media (max-width: 600px) {
-  .proxy-guide-overlay {
-    padding: 10px;
-  }
-
-  .proxy-guide-dialog {
-    max-height: calc(100vh - 20px);
-  }
-
-  .proxy-creation-guide {
-    padding: 14px;
-  }
-}
 
 :global(html.dark-mode) .proxy-check-status-success {
   color: #91e59e;
@@ -1447,7 +1400,7 @@ const clearLocalStorage = () => {
   cursor: pointer;
   font-size: 0.8rem;
   white-space: nowrap;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--vy-dur-2, 200ms) ease;
 }
 
 .remove-btn:hover {
@@ -1486,7 +1439,7 @@ const clearLocalStorage = () => {
   font-weight: 500;
   font-size: 0.85rem;
   white-space: nowrap;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--vy-dur-2, 200ms) ease;
 }
 
 .add-row button:hover {
@@ -1510,7 +1463,7 @@ const clearLocalStorage = () => {
   border: 1px solid var(--border-color);
   border-radius: 4px;
   font-weight: 500;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
 }
 
 .cancel-button:hover {

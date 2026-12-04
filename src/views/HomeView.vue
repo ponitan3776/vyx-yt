@@ -6,6 +6,7 @@
         v-for="cat in categories"
         :key="cat.key"
         :class="{ active: selectedCategory === cat.key }"
+        :aria-pressed="selectedCategory === cat.key ? 'true' : 'false'"
         @click="selectedCategory = cat.key"
       >
         {{ cat.label }}
@@ -20,7 +21,12 @@
           <div class="vy-skeleton home-skeleton-line short"></div>
         </div>
       </div>
-      <div v-if="error" class="error">{{ error }}</div>
+      <ErrorState
+        v-if="error"
+        :message="error"
+        :busy="loading"
+        @retry="fetchTrendData"
+      />
 
       <router-link
         v-if="!loading && !error && heroVideo"
@@ -33,7 +39,7 @@
           <span class="home-hero-eyebrow">急上昇</span>
           <h2 class="home-hero-title">{{ heroVideo.title }}</h2>
           <p class="home-hero-meta">{{ heroVideo.channel }}</p>
-          <span class="home-hero-play">▶ 再生する</span>
+          <span class="home-hero-play"><AppIcon name="play" :size="16" filled /> 再生する</span>
         </span>
       </router-link>
 
@@ -45,6 +51,13 @@
           :videos="sec.videos"
         />
       </div>
+
+      <EmptyState
+        v-if="!loading && !error && !sections.length && !selectedVideos.length"
+        icon="video"
+        title="表示できる動画がありません"
+        description="しばらくしてからもう一度お試しください。"
+      />
 
       <Transition :name="tabDirection" mode="out-in">
         <VideoList
@@ -72,6 +85,9 @@
 </template>
 
 <script>
+import AppIcon from "@/components/common/AppIcon.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
+import ErrorState from "@/components/common/ErrorState.vue";
 import VideoList from "@/components/video/VideoList.vue";
 import HomeShelf from "@/components/video/HomeShelf.vue";
 import { buildHomeSections } from "@/utils/recommendations.js";
@@ -87,7 +103,7 @@ let trendCache = null;
 const TREND_FRESH_MS = 3 * 60 * 1000;
 
 export default {
-  components: { VideoList, HomeShelf },
+  components: { VideoList, HomeShelf, AppIcon, EmptyState, ErrorState },
   data() {
     return {
       appVersion: APP_VERSION,
@@ -266,7 +282,7 @@ main {
   color: var(--accent-color);
   text-decoration: none;
   margin: 0 0.5rem;
-  transition: color 0.2s ease;
+  transition: color var(--vy-dur-2, 200ms) ease;
 }
 
 .footer a:hover {

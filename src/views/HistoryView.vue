@@ -11,15 +11,22 @@
       </button>
     </div>
 
-    <div v-if="loading" class="loading-msg">
-      読み込み中...
-    </div>
+    <ListSkeleton v-if="loading" variant="grid" :count="6" />
 
-    <div v-else-if="videos.length === 0" class="empty-msg">
-      視聴履歴がありません<br>プライベートモードの場合、正しく動作しない場合があります。
-    </div>
+    <ErrorState
+      v-else-if="loadError"
+      message="履歴を読み込めませんでした。"
+      @retry="loadHistory"
+    />
 
-    <div v-else class="video-list">
+    <EmptyState
+      v-else-if="videos.length === 0"
+      icon="clock"
+      title="視聴履歴はまだありません"
+      description="動画を見ると、ここに履歴が表示されます。プライベートモードでは正しく動作しない場合があります。"
+    />
+
+    <TransitionGroup v-else name="vy-list" tag="div" class="video-list">
       <div
         v-for="video in videos"
         :key="video.id"
@@ -28,7 +35,7 @@
       >
         <div class="thumbnail-wrapper">
           <img
-            :src="thumbSrc(video.thumbnail, 330) || 'https://via.placeholder.com/320x180?text=No+Image'"
+            :src="thumbSrc(video.thumbnail, 330) || NO_IMAGE"
             :alt="video.title"
             class="thumbnail"
             @error="onImageError"
@@ -49,15 +56,22 @@
           class="remove-btn"
           @click.stop="onRemoveVideo(video.id)"
           title="削除"
+          aria-label="履歴から削除"
         >
-          ✕
+          <AppIcon name="x" :size="18" />
         </button>
       </div>
-    </div>
+    </TransitionGroup>
   </div>
 </template>
 
 <script setup>
+import { askConfirm } from "@/utils/confirm.js";
+import { showToast } from "@/utils/toast.js";
+import AppIcon from "@/components/common/AppIcon.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
+import ErrorState from "@/components/common/ErrorState.vue";
+import ListSkeleton from "@/components/common/ListSkeleton.vue";
 import { thumbSrc } from "@/utils/imageQuality.js";
 import { ref, onMounted, computed, inject } from 'vue';
 import { useRouter } from 'vue-router';
@@ -66,6 +80,14 @@ import { getHistoryVideos, removeVideoFromHistory, clearHistory } from "@/servic
 const router = useRouter();
 const videos = ref([]);
 const loading = ref(true);
+const loadError = ref(false);
+
+// 外部サービスに頼らない、内蔵の「画像なし」表示
+const NO_IMAGE =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#2a2a2a"/><path d="M140 70v40l36-20z" fill="#777"/></svg>',
+  );
 
 // Sidebar state is not directly provided, so we'll use a fixed width with media queries
 // But we can listen to window resize to dynamically adjust
@@ -85,8 +107,10 @@ const loadHistory = async () => {
   try {
     console.log('[HistoryView] Starting loadHistory...');
     loading.value = true;
+    loadError.value = false;
     videos.value = await getHistoryVideos();
   } catch (error) {
+    loadError.value = true;
     console.error('[HistoryView] Failed to load history:', error);
     console.error('[HistoryView] Error stack:', error.stack);
     videos.value = [];
@@ -105,14 +129,20 @@ const onRemoveVideo = async (videoId) => {
 };
 
 const onClearHistory = async () => {
-  if (!confirm('本当に履歴をクリアしますか？')) {
-    return;
-  }
+  const ok = await askConfirm({
+    title: "履歴をすべて削除",
+    message: "視聴履歴をすべて削除しますか？\nこの操作は元に戻せません。",
+    confirmLabel: "すべて削除",
+    danger: true,
+  });
+  if (!ok) return;
   try {
     await clearHistory();
     videos.value = [];
+    showToast("履歴を削除しました");
   } catch (error) {
     console.error('[HistoryView] Failed to clear history:', error);
+    showToast("履歴を削除できませんでした", { kind: "error" });
   }
 };
 
@@ -124,7 +154,7 @@ const watchVideo = (videoId) => {
 };
 
 const onImageError = (event) => {
-  event.target.src = 'https://via.placeholder.com/320x180?text=No+Image';
+  if (event.target.src !== NO_IMAGE) event.target.src = NO_IMAGE;
 };
 
 onMounted(() => {
@@ -180,7 +210,7 @@ h1 {
   border-radius: 6px;
   cursor: pointer;
   font-size: 0.9rem;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
 }
 
 .clear-btn:hover {
@@ -215,7 +245,7 @@ h1 {
   background-color: var(--bg-secondary);
   border-radius: 8px;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
   position: relative;
 }
 
@@ -297,8 +327,8 @@ h1 {
   position: absolute;
   top: 12px;
   right: 12px;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   background-color: rgba(0, 0, 0, 0.5);
   color: white;
@@ -309,8 +339,13 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease, opacity var(--vy-dur-2, 200ms) ease;
   opacity: 0;
+}
+.remove-btn:focus-visible { opacity: 1; }
+/* タッチ端末にはホバーが無いので、削除ボタンを常に表示する */
+@media (hover: none) {
+  .remove-btn { opacity: 1; }
 }
 
 .video-item:hover .remove-btn {

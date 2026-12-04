@@ -12,10 +12,12 @@
       </button>
     </div>
 
-    <p v-if="videos.length === 0" class="likes-empty">
-      まだいいねした動画はありません。<br />
-      動画ページの「いいね」を押すと、ここに保存されます。
-    </p>
+    <EmptyState
+      v-if="videos.length === 0"
+      icon="heart"
+      title="まだいいねした動画はありません"
+      description="動画ページの「いいね」を押すと、ここに保存されます。"
+    />
 
     <TransitionGroup v-else name="vy-list" tag="ul" class="likes-grid">
       <li v-for="v in videos" :key="v.id" class="likes-card">
@@ -50,7 +52,7 @@
           aria-label="いいねを解除"
           @click="onRemove(v.id)"
         >
-          ✕
+          <AppIcon name="x" :size="18" />
         </button>
       </li>
     </TransitionGroup>
@@ -58,6 +60,10 @@
 </template>
 
 <script setup>
+import { askConfirm } from "@/utils/confirm.js";
+import { showToast } from "@/utils/toast.js";
+import AppIcon from "@/components/common/AppIcon.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
 import { thumbSrc } from "@/utils/imageQuality.js";
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import {
@@ -96,10 +102,17 @@ function onRemove(id) {
   reload();
 }
 
-function onClear() {
-  if (!confirm("いいねした動画をすべて解除しますか？")) return;
+async function onClear() {
+  const ok = await askConfirm({
+    title: "いいねをすべて解除",
+    message: "いいねした動画をすべて解除しますか？\nこの操作は元に戻せません。",
+    confirmLabel: "すべて解除",
+    danger: true,
+  });
+  if (!ok) return;
   clearLikes();
   reload();
+  showToast("いいねをすべて解除しました");
 }
 
 onMounted(() => {

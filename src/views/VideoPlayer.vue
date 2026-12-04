@@ -503,7 +503,7 @@
       @playlist-next-video="onPlaylistNextVideo"
     />
     <div v-else-if="error && video" class="error-msg">
-      ⚠️ {{ error }}<br />
+      <AppIcon name="alert" :size="18" /> {{ error }}<br />
       <button class="reload-btn" @click="reloadVideo">再取得</button>
     </div>
     <aside v-else-if="!error" class="related-section loading-related" aria-hidden="true">
@@ -541,6 +541,7 @@
 
 
 <script>
+import AppIcon from "@/components/common/AppIcon.vue";
 import { video as fetchVideo } from "@/services/api/siatubeApi.js";
 import { resolveThumbnailSource } from "@/services/network/thumbnailSource.js";
 import { addVideoToHistory } from "@/services/storage/historyManager.js";
@@ -566,6 +567,7 @@ import PlayerLoading from "@/components/player/PlayerLoading.vue";
 
 export default {
   components: {
+    AppIcon,
     PlayerLoading,
     PlaylistComponent,
     Comment,
@@ -1037,7 +1039,7 @@ export default {
         this.showAutoplayNotification = true;
         setTimeout(() => (this.showAutoplayNotification = false), 2000);
       } catch (e) {}
-      this.closePlaylistModal();
+      // モーダル自身が退場アニメーションの後に close を送る（ここで閉じると動きが途切れる）
     },
 
     // --- fetchのみ（JSONのみ対応）

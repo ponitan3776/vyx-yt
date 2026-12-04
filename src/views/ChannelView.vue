@@ -67,7 +67,7 @@
                   :aria-pressed="subscribed"
                   @click="toggleSubscribeOnChannel"
                 >
-                  <span aria-hidden="true">{{ subscribed ? "✓" : "+" }}</span>
+                  <AppIcon :name="subscribed ? 'check' : 'plus'" :size="16" />
                   {{ subscribed ? "登録済み" : "チャンネル登録" }}
                 </button>
                 <a
@@ -75,7 +75,7 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   class="secondary-button"
-                >YouTube ↗</a>
+                >YouTube<AppIcon name="external-link" :size="15" /></a>
               </div>
             </div>
 
@@ -130,15 +130,15 @@
                   :alt="topVideo.title"
                   @error="handleFeatureImageError"
                 />
-                <div v-else class="feature-placeholder" aria-hidden="true">▶</div>
+                <div v-else class="feature-placeholder" aria-hidden="true"><AppIcon name="play" :size="44" filled /></div>
                 <div class="feature-overlay"></div>
-                <span class="feature-play" aria-hidden="true">▶</span>
+                <span class="feature-play" aria-hidden="true"><AppIcon name="play" :size="24" filled /></span>
                 <span v-if="topVideo.duration" class="feature-duration">
                   {{ topVideo.duration }}
                 </span>
               </div>
               <div class="featured-copy">
-                <div v-if="topVideoStatus" class="feature-status">{{ topVideoStatus }}</div>
+                <div v-if="topVideoStatus" class="feature-status"><AppIcon v-if="topVideoLive" name="dot" :size="10" filled class="live-dot" /> {{ topVideoStatus }}</div>
                 <h2>{{ topVideo.title || "注目の動画" }}</h2>
                 <div v-if="topVideoMeta.length" class="feature-meta">
                   <span v-for="meta in topVideoMeta" :key="meta">{{ meta }}</span>
@@ -147,7 +147,7 @@
                 <div v-if="topVideo.badges?.length" class="feature-badges">
                   <span v-for="badge in topVideo.badges" :key="badge">{{ badge }}</span>
                 </div>
-                <strong class="watch-action">今すぐ見る <span>→</span></strong>
+                <strong class="watch-action">今すぐ見る <span><AppIcon name="arrow-right" :size="16" /></span></strong>
               </div>
             </router-link>
           </section>
@@ -164,8 +164,8 @@
                   class="section-icon section-icon-link"
                   :aria-label="`${section.title}をすべて再生`"
                   title="すべて再生"
-                >{{ sectionIcon(section.type) }}</router-link>
-                <span v-else class="section-icon" aria-hidden="true">{{ sectionIcon(section.type) }}</span>
+                ><AppIcon :name="sectionIcon(section.type)" :size="22" /></router-link>
+                <span v-else class="section-icon" aria-hidden="true"><AppIcon :name="sectionIcon(section.type)" :size="22" /></span>
                 <div>
                   <h2>{{ section.title }}</h2>
                   <p>{{ section.items.length }}件 · {{ sectionTypeLabel(section.type) }}</p>
@@ -176,7 +176,7 @@
                 :to="`/playlist?list=${encodeURIComponent(section.playlistId)}`"
                 class="section-link"
               >
-                すべて再生 →
+                すべて再生<AppIcon name="arrow-right" :size="15" />
               </router-link>
             </div>
 
@@ -223,7 +223,7 @@
           </section>
 
           <section v-if="!displayedHomeSections.length && !topVideo?.videoId" class="empty-state">
-            <span aria-hidden="true">□</span>
+            <span aria-hidden="true"><AppIcon name="inbox" :size="40" :stroke-width="1.5" /></span>
             <h2>ホームコンテンツがありません</h2>
             <p>「動画」タブからアップロード一覧を確認できます。</p>
           </section>
@@ -251,7 +251,7 @@
             <div class="subsection-heading">
               <h3>すべてのアップロード</h3>
               <router-link :to="`/playlist?list=${encodeURIComponent(channel.uploadsPlaylistId)}`">
-                再生リストで開く →
+                再生リストで開く<AppIcon name="arrow-right" :size="15" />
               </router-link>
             </div>
             <VideoList :playlist-id="channel.uploadsPlaylistId" displayType="channel" />
@@ -341,12 +341,12 @@
               :to="`/playlist?list=${encodeURIComponent(section.playlistId)}`"
               class="directory-row"
             >
-              <span class="directory-icon" aria-hidden="true">▤</span>
+              <span class="directory-icon" aria-hidden="true"><AppIcon name="list-video" :size="22" /></span>
               <span>
                 <strong>{{ section.title }}</strong>
                 <small>{{ section.items.length }}件</small>
               </span>
-              <span class="directory-arrow">→</span>
+              <span class="directory-arrow"><AppIcon name="arrow-right" :size="18" /></span>
             </router-link>
           </section>
         </template>
@@ -391,7 +391,7 @@
                 </div>
               </dl>
               <a :href="youtubeChannelUrl" target="_blank" rel="noopener noreferrer" class="wide-link">
-                YouTubeでチャンネルを開く ↗
+                YouTubeでチャンネルを開く<AppIcon name="external-link" :size="14" />
               </a>
             </aside>
           </div>
@@ -430,6 +430,7 @@ import { thumbSrc, iconSrc, bannerSrc } from "@/utils/imageQuality.js";
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import ChannelContentCard from "@/components/channel/ChannelContentCard.vue";
+import AppIcon from "@/components/common/AppIcon.vue";
 import VideoList from "@/components/playlist/Playlist.vue";
 import { channel as fetchChannel } from "@/services/api/siatubeApi.js";
 import { normalizeChannel } from "@/services/api/siatubeAdapters.js";
@@ -558,8 +559,9 @@ const topVideoMeta = computed(() => {
     })
     .filter((value, index, values) => values.indexOf(value) === index);
 });
+const topVideoLive = computed(() => !!(topVideo.value?.isLive || topVideo.value?.streamStatus === "live"));
 const topVideoStatus = computed(() => {
-  if (topVideo.value?.isLive || topVideo.value?.streamStatus === "live") return "● ライブ配信中";
+  if (topVideo.value?.isLive || topVideo.value?.streamStatus === "live") return "ライブ配信中";
   if (topVideo.value?.isUpcoming || topVideo.value?.streamStatus === "upcoming") return "配信予定";
   if (topVideo.value?.streamStatus === "ended") return "配信済み";
   return "注目のコンテンツ";
@@ -605,14 +607,14 @@ function sectionTypeLabel(type) {
 
 function sectionIcon(type) {
   return {
-    videos: "▷",
-    shorts: "▯",
-    live: "◉",
-    posts: "◫",
-    playlists: "▤",
-    members: "♢",
-    mixed: "◇",
-  }[type] || "◇";
+    videos: "video",
+    shorts: "smartphone",
+    live: "radio",
+    posts: "message-square",
+    playlists: "list-video",
+    members: "gem",
+    mixed: "layers",
+  }[type] || "layers";
 }
 
 function sectionCardLayout(section) {

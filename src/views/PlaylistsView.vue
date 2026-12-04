@@ -4,24 +4,42 @@
     <template v-if="!selected">
       <div class="playlists-header">
         <h1>ライブラリ</h1>
-        <button class="create-btn" @click="creating = !creating">
-          <span class="icon-plus">+</span> 新規作成
+        <button type="button" class="create-btn" :aria-expanded="creating ? 'true' : 'false'" @click="creating = !creating">
+          <AppIcon name="plus" :size="18" class="icon-plus" /> 新規作成
         </button>
       </div>
 
       <transition name="slide-down">
         <div v-if="creating" class="create-row">
           <input v-model="newName" placeholder="新しいプレイリスト名" @keyup.enter="createPlaylist" />
-          <button class="btn-primary" @click="createPlaylist" :disabled="!newName">作成</button>
+          <button class="btn-primary" @click="createPlaylist" :disabled="!newName.trim()">作成</button>
           <button class="btn-text" @click="creating = false">キャンセル</button>
         </div>
       </transition>
 
-      <div v-if="loading" class="loading-msg">読み込み中...</div>
-      <div v-else-if="playlists.length === 0" class="empty-msg">プレイリストがありません</div>
+      <ListSkeleton v-if="loading" variant="grid" :count="6" />
+      <EmptyState
+        v-else-if="playlists.length === 0"
+        icon="list-video"
+        title="プレイリストはまだありません"
+        description="お気に入りの動画をまとめておけます。動画ページの「保存」からも追加できます。"
+      >
+        <button type="button" class="btn-primary" @click="creating = true">
+          <AppIcon name="plus" :size="18" /> プレイリストを作る
+        </button>
+      </EmptyState>
 
-      <div class="playlists-grid">
-        <div v-for="pl in playlists" :key="pl.id" class="playlist-card" @click="select(pl)">
+      <TransitionGroup v-else name="vy-list" tag="div" class="playlists-grid">
+        <div
+          v-for="pl in playlists"
+          :key="pl.id"
+          class="playlist-card"
+          role="button"
+          tabindex="0"
+          :aria-label="`${pl.name}を開く`"
+          @click="select(pl)"
+          @keydown.enter.self.prevent="select(pl)"
+        >
           <div class="pl-thumb">
             <img v-if="pl.thumbnail" :src="thumbSrc(pl.thumbnail, 300)" loading="lazy" />
             <div v-else class="pl-placeholder">{{ pl.name.charAt(0) || 'P' }}</div>
@@ -40,13 +58,13 @@
             <div style="color: var(--normal-text);" class="pl-name">{{ pl.name }}</div>
             <div class="pl-meta">
               <span class="pl-count">{{ pl.items?.length || 0 }} 本の動画</span>
-              <button class="pl-delete-icon" @click.stop="deletePlaylist(pl.id)" title="削除">
+              <button type="button" class="pl-delete-icon" :aria-label="`${pl.name}を削除`" title="削除" @click.stop="deletePlaylist(pl.id)">
                 <svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
               </button>
             </div>
           </div>
         </div>
-      </div>
+      </TransitionGroup>
     </template>
 
     <template v-else>
@@ -71,7 +89,6 @@
               <h2 class="detail-title">{{ selected.name }}</h2>
               <div class="detail-stats">
                 <span>{{ selected.items?.length || 0 }} 本の動画</span>
-                <span>・更新: 今日</span>
               </div>
 
               <div class="detail-actions">
@@ -119,7 +136,12 @@
 </template>
 
 <script setup>
+import { askConfirm } from "@/utils/confirm.js";
+import { showToast } from "@/utils/toast.js";
 import { thumbSrc } from "@/utils/imageQuality.js";
+import AppIcon from "@/components/common/AppIcon.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
+import ListSkeleton from "@/components/common/ListSkeleton.vue";
 import { ref, onMounted } from 'vue';
 import { getPlaylists, createPlaylist as createPl, deletePlaylist as deletePl, getPlaylistById, removeVideoFromPlaylist } from '@/services/storage/playlistManager.js';
 import { useRouter } from 'vue-router';
@@ -151,12 +173,22 @@ const createPlaylist = async () => {
 };
 
 const deletePlaylist = async (id) => {
-  if (!confirm('このプレイリストを削除しますか？')) return;
+  const ok = await askConfirm({
+    title: "プレイリストを削除",
+    message: "このプレイリストを削除しますか？\n中の動画の一覧も消えます。",
+    confirmLabel: "削除",
+    danger: true,
+  });
+  if (!ok) return;
   try {
     await deletePl(id);
     if(selected.value && selected.value.id === id) selected.value = null;
     await load();
-  } catch (e) { console.error(e); }
+    showToast("プレイリストを削除しました");
+  } catch (e) {
+    console.error(e);
+    showToast("削除できませんでした", { kind: "error" });
+  }
 };
 
 const select = async (pl) => {
@@ -196,6 +228,7 @@ const removeFromPlaylist = async (plId, videoId) => {
   padding: 24px;
   color: var(--text-primary);
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .playlists-header {
@@ -217,7 +250,7 @@ const removeFromPlaylist = async (plId, videoId) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  transition: background 0.2s;
+  transition: background var(--vy-dur-2, 200ms);
 }
 .create-btn:hover { background: rgba(62, 166, 255, 0.1); border-color: transparent; }
 
@@ -283,7 +316,7 @@ const removeFromPlaylist = async (plId, videoId) => {
   justify-content: center;
   color: white;
   opacity: 0.9;
-  transition: opacity 0.2s;
+  transition: opacity var(--vy-dur-2, 200ms);
 }
 .playlist-card:hover .pl-overlay { opacity: 1; background: rgba(0,0,0,0.9); }
 
@@ -298,7 +331,7 @@ const removeFromPlaylist = async (plId, videoId) => {
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity var(--vy-dur-2, 200ms);
 }
 .playlist-card:hover .hover-play { opacity: 1; }
 .play-all-text { color: white; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; }
@@ -310,16 +343,26 @@ const removeFromPlaylist = async (plId, videoId) => {
 .pl-count { color: var(--text-secondary); font-size: 0.85rem; }
 
 .pl-delete-icon {
+  display: grid;
+  place-items: center;
   background: transparent;
   border: none;
+  border-radius: 50%;
   color: var(--text-secondary);
-  width: 24px; height: 24px;
+  width: 36px; height: 36px;
+  margin: -6px -6px -6px 0;
   padding: 0;
   opacity: 0;
   cursor: pointer;
-  transition: opacity 0.2s;
+  transition: opacity var(--vy-dur-2, 200ms), color var(--vy-dur-2, 200ms), background-color var(--vy-dur-2, 200ms);
 }
-.playlist-card:hover .pl-delete-icon { opacity: 1; }
+.pl-delete-icon svg { width: 20px; height: 20px; }
+.playlist-card:hover .pl-delete-icon,
+.pl-delete-icon:focus-visible { opacity: 1; }
+/* タッチ端末にはホバーが無いので、削除ボタンを常に表示する */
+@media (hover: none) {
+  .pl-delete-icon { opacity: 1; }
+}
 .pl-delete-icon:hover { color: #ff4e45; }
 
 /* === 詳細画面 (2カラムレイアウト) === */
@@ -421,7 +464,7 @@ const removeFromPlaylist = async (plId, videoId) => {
   padding: 8px 12px;
   border-radius: 12px;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background var(--vy-dur-2, 200ms);
 }
 .list-item:hover { background: var(--hover-bg); }
 
