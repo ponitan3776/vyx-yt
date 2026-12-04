@@ -26,7 +26,7 @@
     </button>
 
     <div v-if="audioOnly" class="audio-backdrop" aria-hidden="true">
-      <span class="audio-disc">♪</span><span>音声のみ</span>
+      <span class="audio-disc"><AppIcon name="music" :size="40" :stroke-width="1.75" /></span><span>音声のみ</span>
     </div>
 
     <Transition name="player-feedback">
@@ -51,38 +51,12 @@
 
     <Transition name="player-center">
       <button
-        v-if="touchMode && controlsShown && !buffering && !settingsOpen && canSeek"
-        type="button"
-        class="center-skip skip-back"
-        :aria-label="`${skipSec}秒戻る`"
-        @click.stop="seekBy(-skipSec)"
-      ><PlayerControlIcon name="back10" /><span class="skip-num" aria-hidden="true">{{ skipSec }}</span></button>
-    </Transition>
-    <Transition name="player-center">
-      <button
-        v-if="touchMode && controlsShown && !buffering && !settingsOpen && canSeek"
-        type="button"
-        class="center-skip skip-forward"
-        :aria-label="`${skipSec}秒進む`"
-        @click.stop="seekBy(skipSec)"
-      ><PlayerControlIcon name="forward10" /><span class="skip-num" aria-hidden="true">{{ skipSec }}</span></button>
-    </Transition>
-
-    <Transition name="player-center">
-      <button
         v-if="controlsShown && !isPlaying && !buffering"
         type="button"
         class="center-play"
         :aria-label="ended ? 'もう一度再生' : '再生'"
         @click.stop="togglePlayback"
       ><PlayerControlIcon :name="ended ? 'replay' : 'play'" /></button>
-      <button
-        v-else-if="touchMode && controlsShown && !buffering && !settingsOpen"
-        type="button"
-        class="center-play touch-pause"
-        aria-label="一時停止"
-        @click.stop="togglePlayback"
-      ><PlayerControlIcon name="pause" /></button>
     </Transition>
 
     <div v-if="buffering && isPlaying" class="player-buffering" role="status" aria-label="読み込み中"></div>
@@ -124,18 +98,12 @@
             @lostpointercapture="cancelScrub"
             @blur="cancelScrub"
           />
-          <div v-if="canSeek && (hoverTime !== null || dragging)" class="timeline-preview" :style="{ left: `${previewPercent}%` }">{{ formatTime(dragging ? scrubTime : hoverTime) }}</div>
+          <div v-if="canSeek && (hoverTime !== null || dragging)" class="timeline-preview" :style="{ left: previewLeft }">{{ formatTime(dragging ? scrubTime : hoverTime) }}</div>
         </div>
 
         <div class="player-toolbar">
           <button type="button" class="control-button" :aria-label="playLabel" :data-tooltip="playLabel" @click="togglePlayback">
             <PlayerControlIcon :name="ended ? 'replay' : isPlaying ? 'pause' : 'play'" />
-          </button>
-          <button type="button" class="control-button skip-button" :disabled="!canSeek" :aria-label="`${skipSec}秒戻る (j)`" :data-tooltip="`${skipSec}秒戻る (j)`" @click="seekBy(-skipSec)">
-            <PlayerControlIcon name="back10" /><span class="skip-num" aria-hidden="true">{{ skipSec }}</span>
-          </button>
-          <button type="button" class="control-button skip-button" :disabled="!canSeek" :aria-label="`${skipSec}秒進む (l)`" :data-tooltip="`${skipSec}秒進む (l)`" @click="seekBy(skipSec)">
-            <PlayerControlIcon name="forward10" /><span class="skip-num" aria-hidden="true">{{ skipSec }}</span>
           </button>
           <div class="player-volume">
             <button type="button" class="control-button" :aria-label="muted || volume === 0 ? 'ミュート解除 (m)' : 'ミュート (m)'" :data-tooltip="muted || volume === 0 ? 'ミュート解除 (m)' : 'ミュート (m)'" @click="toggleMute">
@@ -160,6 +128,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import PlayerControlIcon from './PlayerControlIcon.vue';
+import AppIcon from '../common/AppIcon.vue';
 import { getPref, onPrefsChanged } from '../../services/storage/uiPrefs.js';
 
 const props = defineProps({
@@ -226,6 +195,8 @@ const displayTime = computed(() => dragging.value ? scrubTime.value : currentTim
 const percent = (time) => canSeek.value ? Math.min(100, Math.max(0, (time - timelineStart.value) / (timelineEnd.value - timelineStart.value) * 100)) : 0;
 const progressPercent = computed(() => percent(displayTime.value));
 const previewPercent = computed(() => Math.min(96, Math.max(4, percent(dragging.value ? scrubTime.value : hoverTime.value))));
+// 吹き出しが左右の端からはみ出さないよう、端から一定距離で止める
+const previewLeft = computed(() => `clamp(34px, ${percent(dragging.value ? scrubTime.value : hoverTime.value)}%, calc(100% - 34px))`);
 const playLabel = computed(() => ended.value ? 'もう一度再生 (k)' : isPlaying.value ? '一時停止 (k)' : '再生 (k)');
 
 function formatTime(value) {

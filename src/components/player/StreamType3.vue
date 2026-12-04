@@ -6,10 +6,7 @@
   </button>
 
   <!-- ポップアップ -->
-  <div v-if="popupVisible" class="popup-overlay">
-    <div class="popup">
-      <button class="close-btn" @click="closePopup">×</button>
-
+  <ModalShell v-if="popupVisible" title="ダウンロード" size="lg" @close="closePopup">
       <div v-if="loading">読み込み中…</div>
 
       <div v-else-if="error" class="error">
@@ -18,8 +15,6 @@
       </div>
 
       <div v-else>
-        <h3>ダウンロード</h3>
-
         <div class="main-flex-row">
           <div class="main-options">
             <!-- 標準ダウンロード（360p複数対応） -->
@@ -87,12 +82,12 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
+  </ModalShell>
 </template>
 
 <script setup>
 import { ref, watch } from "vue";
+import ModalShell from "@/components/common/ModalShell.vue";
 import { stream as fetchSiaTubeStream } from "@/services/api/siatubeApi.js";
 import {
   extractSubtitleTracks,
@@ -254,36 +249,8 @@ async function copyUrl(url) {
   outline-offset: 2px;
 }
 
-.popup-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
 
-.popup {
-  background: var(--bg-primary);
-  padding: 20px;
-  border-radius: 8px;
-  width: 520px;
-  position: relative;
-  max-height: 80vh;
-  overflow-y: auto;
-}
 
-.close-btn {
-  position: absolute;
-  right: 10px;
-  top: 10px;
-  border: none;
-  background: none;
-  font-size: 28px;
-  cursor: pointer;
-  color: var(--text-primary);
-}
 
 .option {
   margin-top: 12px;
@@ -303,7 +270,7 @@ async function copyUrl(url) {
   border-radius: 6px;
   cursor: pointer;
   font-size: 12px;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
 }
 .retry-btn:hover {
   background: var(--text-secondary-hover);

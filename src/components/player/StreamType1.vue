@@ -1,6 +1,6 @@
 <template>
   <div v-if="error" class="error-box" role="alert">
-    ⚠️ {{ error }}
+    <AppIcon name="alert" :size="18" /> {{ error }}
     <button @click="reloadStream" class="reload-button">再取得</button>
   </div>
   <div
@@ -66,6 +66,7 @@
 </template>
 
 <script setup>
+import AppIcon from "@/components/common/AppIcon.vue";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import PlayerSettings from "@/components/player/PlayerSettings.vue";
 import PlayerLoading from "@/components/player/PlayerLoading.vue";
@@ -615,7 +616,7 @@ watch(
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
   width: 60%;
 }
 .reload-button:hover {

@@ -1,23 +1,34 @@
 <template>
   <div
     class="custom-dropdown"
-    @click="onToggle"
+    role="button"
+    tabindex="0"
+    aria-haspopup="menu"
     :aria-expanded="isOpen ? 'true' : 'false'"
+    @click="onToggle"
+    @keydown.enter.prevent="onToggle"
+    @keydown.space.prevent="onToggle"
+    @keydown.esc="isOpen && onToggle()"
   >
     <span class="custom-dropdown-label">
       {{ labelText }}
-      <span class="dropdown-ending">▼</span>
+      <AppIcon class="dropdown-ending" name="chevron-down" :size="16" />
     </span>
 
-    <div v-if="isOpen" class="custom-dropdown-menu">
-      <div class="custom-dropdown-item" @click.stop="select('1')">通常</div>
-      <div class="custom-dropdown-item" @click.stop="select('2')" style="color: red;">再生できない場合こちら</div>
-    </div>
+    <Transition name="vy-dd">
+      <div v-if="isOpen" class="custom-dropdown-menu" role="menu">
+        <button type="button" class="custom-dropdown-item" role="menuitem" @click.stop="select('1')">通常</button>
+        <button type="button" class="custom-dropdown-item is-warn" role="menuitem" @click.stop="select('2')">再生できない場合こちら</button>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <script>
+import AppIcon from "@/components/common/AppIcon.vue";
+
 export default {
+  components: { AppIcon },
   name: "StreamTypeDropdown",
   props: {
     resolvedStreamType: { type: String, default: "" },
@@ -45,17 +56,11 @@ export default {
 
 <style scoped>
 .dropdown-ending {
-  display: inline-block;
-  font-size: 1rem;
-  margin-block-start: 0px;
-  margin-block-end: 0px;
-  margin-inline-start: 0px;
-  margin-inline-end: 0px;
-  display: inline-block;
-  margin-top: -1rem;
-  margin-bottom: -0.5rem;
-  margin-left: 1rem;
+  margin-left: 0.5rem;
+  vertical-align: -0.2em;
+  transition: rotate var(--vy-dur-2, 200ms) var(--vy-ease-out, ease-out);
 }
+.custom-dropdown[aria-expanded="true"] .dropdown-ending { rotate: 180deg; }
 
 .custom-dropdown {
   position: relative;
@@ -90,10 +95,21 @@ export default {
 }
 
 .custom-dropdown-item {
+  display: block;
+  width: 100%;
+  min-height: 44px;
   padding: 0.5rem 1rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   color: var(--text-primary);
 }
+.custom-dropdown-item.is-warn { color: red; }
+.custom-dropdown-menu { transform-origin: top left; overflow: hidden; }
+.vy-dd-enter-active, .vy-dd-leave-active { transition: opacity var(--vy-dur-2, 200ms) var(--vy-ease-out, ease-out), transform var(--vy-dur-2, 200ms) var(--vy-ease-out, ease-out); }
+.vy-dd-enter-from, .vy-dd-leave-to { opacity: 0; transform: translateY(-6px) scale(0.97); }
 
 .custom-dropdown-item:hover { background-color: var(--hover-bg); }
 </style>

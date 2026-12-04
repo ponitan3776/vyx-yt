@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 2px;
   padding: 4px 6px;
-  animation: vy-fade-in 300ms ease-out 120ms backwards;
+  animation: vy-fade-in 300ms ease-out var(--vy-dur-1, 120ms) backwards;
 }
 .vy-mini-title {
   flex: 1;

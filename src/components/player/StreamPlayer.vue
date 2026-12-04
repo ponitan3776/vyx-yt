@@ -185,7 +185,7 @@ watch(currentStreamType, (val) => {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--vy-dur-2, 200ms) ease;
   width: 50%;
 }
 .reload-button:hover {
@@ -199,6 +199,7 @@ audio {
 .full-screen-video video {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   object-fit: contain; 
 }
 
@@ -208,6 +209,7 @@ audio {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 9999;
   background: rgba(0, 0, 0, 0.315);
   pointer-events: all;

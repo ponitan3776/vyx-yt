@@ -7,7 +7,8 @@
     aria-live="polite"
   >
     <div class="error-title">
-      {{ isPremiereScheduled ? "プレミア公開を待っています" : "⚠️ エラー" }}
+      <template v-if="isPremiereScheduled">プレミア公開を待っています</template>
+      <template v-else><AppIcon name="alert" :size="18" /> エラー</template>
     </div>
     <div class="error-message">{{ error }}</div>
     <div v-if="isPremiereScheduled && premiereScheduledText" class="premiere-scheduled-at">
@@ -228,6 +229,7 @@
 </template>
 
 <script setup>
+import AppIcon from "@/components/common/AppIcon.vue";
 import { computed, ref, watch, onMounted, nextTick, onBeforeUnmount } from "vue";
 import Type2PlayerControls from "@/components/player/Type2PlayerControls.vue";
 import ExternalHlsPlayer from "@/components/player/ExternalHlsPlayer.vue";
